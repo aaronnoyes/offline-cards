@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Offline card browser</title>
+<!--web-->
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg">
+<link rel="apple-touch-icon" href="icon-192.png">
+<!--/web-->
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <form id="controls" role="search">
+    <div class="searchbar">
+      <input id="q" type="search" aria-label="Search cards" placeholder="Name, or c:ur t:instant mv&lt;=2"
+        autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="search">
+      <button type="button" id="filters-toggle" aria-expanded="false" aria-controls="filters">Filters</button>
+      <button type="button" id="lists-open">Lists</button>
+      <button type="button" id="help-open">Syntax</button>
+    </div>
+    <div id="filters">
+      <div class="group">
+        <div class="colors" id="colors" role="group" aria-label="Colors"></div>
+        <select id="cmode" aria-label="How colors match">
+          <option value="c>=">Including these</option>
+          <option value="c=">Exactly these</option>
+          <option value="c<=">At most these</option>
+          <option value="id<=">Commander identity</option>
+        </select>
+      </div>
+      <select id="type" aria-label="Card type"><option value="">Any type</option></select>
+      <select id="rarity" aria-label="Rarity"><option value="">Any rarity</option></select>
+      <select id="mv" aria-label="Mana value"><option value="">Any mana value</option></select>
+      <select id="format" aria-label="Format legality"><option value="">Any format</option></select>
+      <select id="view" aria-label="View">
+        <option value="cards">View: cards</option>
+        <option value="list">View: list</option>
+      </select>
+      <div class="group">
+        <select id="order" aria-label="Sort by">
+          <option value="name">Sort: name</option>
+          <option value="mv">Sort: mana value</option>
+          <option value="released">Sort: release date</option>
+          <option value="color">Sort: color</option>
+          <option value="rarity">Sort: rarity</option>
+          <option value="power">Sort: power</option>
+          <option value="toughness">Sort: toughness</option>
+          <option value="edhrec">Sort: EDHREC rank</option>
+          <option value="list">Sort: list order</option>
+        </select>
+        <select id="direction" aria-label="Sort direction">
+          <option value="">Default order</option><option value="asc">Ascending</option><option value="desc">Descending</option>
+        </select>
+      </div>
+      <label class="check"><input type="checkbox" id="extras"> Tokens, playtest and extras</label>
+      <button type="button" id="clear">Clear</button>
+    </div>
+  </form>
+  <div id="listbar" hidden>
+    <span><b id="list-name"></b> <span class="dim" id="list-count"></span></span>
+    <span class="switch" role="group" aria-label="Cards to show">
+      <button type="button" id="scope-all">All cards</button><button type="button" id="scope-list">This list</button>
+    </span>
+    <button type="button" id="list-edit">Edit list</button>
+    <button type="button" id="list-done">Done</button>
+  </div>
+</header>
+<main>
+  <section id="results" aria-label="Results">
+    <div id="status" role="status">Loading cards…</div>
+    <ul id="warnings"></ul>
+    <ol id="list"></ol>
+    <div id="sentinel"></div>
+    <footer id="about"></footer>
+  </section>
+  <article id="card" tabindex="-1" aria-label="Card"></article>
+</main>
+<dialog id="help" aria-labelledby="help-title">
+  <form method="dialog"><h2 id="help-title">Search syntax</h2><button>Close</button></form>
+  <table id="syntax"></table>
+  <p>Combine terms with spaces. Use <code>or</code>, parentheses, and a leading <code>-</code> to exclude. Comparisons are <code>= != &lt; &gt; &lt;= &gt;=</code>.</p>
+</dialog>
+<dialog id="lists" aria-labelledby="lists-title">
+  <form method="dialog"><h2 id="lists-title">Lists</h2><button>Close</button></form>
+  <p class="dim" id="lists-hint"></p>
+  <ul id="lists-all"></ul>
+  <form id="list-new">
+    <input id="list-new-name" aria-label="New list name" placeholder="New list name" autocomplete="off" maxlength="80">
+    <button>Create list</button>
+  </form>
+  <p class="dim">Lists are saved only in this browser. To back one up or move it, open it, choose Edit list, then Copy.</p>
+</dialog>
+<dialog id="editor" aria-labelledby="editor-title">
+  <form method="dialog"><h2 id="editor-title">Edit list</h2><button>Cancel</button></form>
+  <label>Name <input id="edit-name" autocomplete="off" maxlength="80"></label>
+  <label><span>Cards, one per line, like <code>4 Lightning Bolt</code></span>
+    <textarea id="edit-text" rows="14" spellcheck="false" autocapitalize="none"></textarea></label>
+  <div id="edit-message" role="status"></div>
+  <div class="actions">
+    <button type="button" id="edit-save" class="primary">Save</button>
+    <button type="button" id="edit-copy">Copy</button>
+    <button type="button" id="edit-delete">Delete list</button>
+  </div>
+</dialog>
+<script src="search.js"></script>
+<script src="lists.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

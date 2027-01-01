@@ -1,0 +1,401 @@
+(() => {
+  const $ = id => document.getElementById(id);
+  const PAGE = 60;
+  const FIELDS = ['q', 'type', 'rarity', 'mv', 'format', 'order', 'direction', 'cmode', 'view'];
+  const DEFAULTS = { order: 'name', cmode: 'c>=', view: 'cards' };
+  const FORMAT_NAMES = { standardbrawl: 'Standard Brawl', competitivebrawl: 'Competitive Brawl', paupercommander: 'Pauper Commander', predh: 'PreDH', duel: 'Duel Commander', oldschool: 'Old School', tlr: 'TLR', penny: 'Penny Dreadful' };
+  const RARITY = { c: 'Common', u: 'Uncommon', r: 'Rare', m: 'Mythic', s: 'Special' };
+  const COLORS = { W: 'White', U: 'Blue', B: 'Black', R: 'Red', G: 'Green', C: 'Colorless' };
+  const LEGAL = { l: 'Legal', n: 'Not legal', b: 'Banned', r: 'Restricted' };
+  const SYNTAX = [
+    ['lightning bolt', 'Words in the name'], ['!"Fire // Ice"', 'Exact name'],
+    ['c:ur', 'Blue and red, maybe more'], ['c=ur', 'Exactly blue and red'], ['id:esper', 'Fits an Esper commander deck'],
+    ['t:elf t:legendary', 'Types and subtypes'], ['o:"draw a card"', 'Rules text, without reminder text'],
+    ['o:"when ~ dies"', '~ stands for the card itself'], ['o:/^{T}: Add/', 'Regular expression'],
+    ['kw:flying', 'Keyword ability'], ['mv<=2', 'Mana value'], ['m:{G}{G}', 'Mana cost contains'],
+    ['pow>=5 tou<pow', 'Power, toughness (also loy, def, pt)'], ['f:modern', 'Legal in a format (also banned:, restricted:)'],
+    ['r>=rare', 'Rarity of the listed printing'], ['s:neo', 'Set of the listed printing'],
+    ['year>=2024', 'Year of the listed printing'], ['produces:g', 'Makes green mana'],
+    ['is:commander', 'Also permanent, spell, vanilla, historic, dfc, mdfc, split, reserved, gamechanger, funny, digital'],
+    ['t:dragon order:mv', 'Sort from the search box'], ['t:treasure include:extras', 'Include tokens, emblems, planes'],
+  ];
+
+  let data, results = [], shown = 0, current = null, pushed = false, closing = false, timer;
+  let lists, active = null, browsing = false, waiting = null; // waiting: card to add once a list is picked
+  const byKey = new Map();
+  const keyOf = c => c.s + '/' + c.N;
+  const formatName = f => FORMAT_NAMES[f] || f[0].toUpperCase() + f.slice(1);
+
+  function el(tag, props = {}, ...kids) {
+    const node = Object.assign(document.createElement(tag), props);
+    node.append(...kids.filter(k => k !== null && k !== undefined));
+    return node;
+  }
+
+  // Mana as plain letters, the way printed spoilers write it: 2UR, (W/U), T: Add G.
+  const letters = text => (text || '').replace(/\{([^}]+)\}/g, (_, s) => s.includes('/') ? `(${s})` : s);
+  const cost = text => el('span', { className: 'cost', textContent: letters(text) });
+  const symbols = text => text.split(/((?:\{[^}]+\})+)/).filter(Boolean)
+    .map(t => t[0] === '{' ? el('span', { className: 'sym', textContent: letters(t) }) : t);
+  const statOf = f => f.p !== undefined ? `${f.p}/${f.q}` : f.y !== undefined ? `Loyalty ${f.y}` : f.d !== undefined ? `Defense ${f.d}` : '';
+
+  function row(c) {
+    const a = el('a', { href: '#' + stateParams(keyOf(c)) },
+      el('span', { className: 'title' }, el('b', { textContent: c.n }), cost(c.faces.map(f => f.m).filter(Boolean).join(' // '))),
+      el('span', { className: 'dim', textContent: c.t || c.faces.map(f => f.t).filter(Boolean).join(' // ') }),
+      el('span', { className: 'dim pt', textContent: statOf(c.faces[0]).replace(/^(Loyalty|Defense) /, '') }));
+    return item(c, a);
+  }
+  function tile(c) {
+    const [first, ...others] = sides(c);
+    return item(c, el('a', { href: '#' + stateParams(keyOf(c)) }, frame(c, first),
+      others.length ? el('span', { className: 'dim back', textContent: 'Back: ' + others[0][0].n }) : null));
+  }
+  function item(c, a) {
+    a.dataset.key = keyOf(c);
+    if (c === current) a.setAttribute('aria-current', 'true');
+    return el('li', {}, a, stepper(c));
+  }
+  function more() {
+    if (shown >= results.length) return;
+    $('list').append(...results.slice(shown, shown += PAGE).map($('view').value === 'cards' ? tile : row));
+  }
+
+  function rules(text) {
+    const box = el('div', { className: 'rules' });
+    for (const line of text.split('\n')) {
+      box.append(el('p', {}, ...line.split(/(\([^)]*\))/).filter(Boolean)
+        .flatMap(t => t[0] === '(' ? [el('i', {}, ...symbols(t))] : symbols(t))));
+    }
+    return box;
+  }
+
+  // Real two-sided cards get a frame per side; split, adventure, flip and so on share one.
+  const TWO_SIDED = ['transform', 'modal_dfc', 'double_faced_token'];
+  const sides = c => TWO_SIDED.includes(c.L) ? c.faces.map(f => [f]) : [c.faces];
+
+  function tint(c, f) {
+    const colors = f.c ?? c.c ?? '';
+    const type = f.t || '';
+    if (colors.length > 1) return 'gold';
+    if (colors) return colors;
+    return /Land/.test(type) ? 'land' : /Artifact/.test(type) ? 'artifact' : 'colorless';
+  }
+  const half = f => [
+    el('div', { className: 'bar name' }, el('b', { textContent: f.n }), cost(f.m)),
+    el('div', { className: 'bar type', textContent: f.t || '' }),
+    rules(f.o || ''),
+  ];
+  function frame(c, [main, ...rest]) {
+    const [name, type, text] = half(main);
+    type.append(el('span', { className: 'rarity', textContent: RARITY[c.r][0], title: RARITY[c.r] }));
+    for (const f of rest) text.append(el('div', { className: 'inset' }, ...half(f), statOf(f) ? el('div', { className: 'inset-stat', textContent: statOf(f) }) : null));
+    const stat = main.p !== undefined ? `${main.p}/${main.q}` : main.y ?? main.d;
+    return el('div', { className: 'frame ' + tint(c, main) }, name, el('div', { className: 'art' }), type, text,
+      el('div', { className: 'foot' }, el('span', { textContent: `${c.s.toUpperCase()} ${c.N}` }),
+        stat !== undefined ? el('span', { className: 'box', textContent: stat, title: statOf(main) }) : null));
+  }
+
+  // ---- lists ----
+  // "− 2 +" for a card in the active list; empty when no list is active.
+  function stepper(c) {
+    const box = el('div', { className: 'qty' });
+    box.dataset.card = keyOf(c);
+    fillStepper(box);
+    return box;
+  }
+  function fillStepper(box) {
+    const c = byKey.get(box.dataset.card), q = active ? lists.quantity(active, c) : 0;
+    const button = (by, text, label) => {
+      const b = el('button', { type: 'button', textContent: text, onclick: () => step(c, by, box) });
+      b.setAttribute('aria-label', label); b.dataset.by = by;
+      return b;
+    };
+    box.classList.toggle('in', q > 0);
+    box.replaceChildren(...!active ? [] : !q ? [button(1, '+ Add', `Add ${c.n} to ${active.name}`)]
+      : [button(-1, '−', `Remove one ${c.n}`), el('span', { textContent: q }), button(1, '+', `Add another ${c.n}`)]);
+  }
+  function step(c, by, box) {
+    lists.change(active, c, by);
+    renderLists();
+    (box.querySelector(`[data-by="${by}"]`) || box.querySelector('button')).focus();
+  }
+  // Redraw everything list-related in place. Cards just removed stay visible so a slip can be undone.
+  function renderLists() {
+    $('listbar').hidden = !active;
+    if (active) {
+      const total = lists.total(active), unique = active.cards.length;
+      $('list-name').textContent = active.name;
+      $('list-count').textContent = `${total} card${total === 1 ? '' : 's'}${total !== unique ? `, ${unique} different` : ''}${lists.saved ? '' : ' (this browser won’t save it: copy it out before closing)'}`;
+      $('scope-all').setAttribute('aria-pressed', !browsing);
+      $('scope-list').setAttribute('aria-pressed', browsing);
+    }
+    for (const box of document.querySelectorAll('.qty')) fillStepper(box);
+    const where = $('in-lists');
+    if (where && current) {
+      const names = lists.containing(current).map(l => l.name);
+      where.textContent = names.length ? 'In: ' + names.join(', ') : '';
+    }
+  }
+  function useList(list, browse) {
+    active = list;
+    browsing = !!list && browse;
+    if (list && waiting) lists.change(list, waiting, 1);
+    waiting = null;
+    try { localStorage.setItem('offline-card-active-list', list ? list.id : ''); } catch { /* not essential */ }
+    run(); saveState(); renderCard();
+  }
+  function openLists(card = null) {
+    waiting = card;
+    const all = lists.all();
+    $('lists-hint').textContent = card ? `Choose a list to add ${card.n} to, or make a new one.`
+      : all.length ? 'Open a list to browse it or add cards.' : 'Make a list, then add cards to it from any search.';
+    $('lists-all').replaceChildren(...all.map(l => el('li', {}, el('button', {
+      type: 'button', onclick: () => { const adding = !!waiting; useList(l, !adding && l.cards.length > 0); $('lists').close(); },
+    }, el('b', { textContent: l.name }), el('span', { className: 'dim', textContent: `${lists.total(l)} cards` })))));
+    $('list-new-name').value = '';
+    $('lists').showModal();
+  }
+  function openEditor() {
+    $('edit-name').value = active.name;
+    $('edit-text').value = lists.toText(active);
+    resetEditor();
+    $('editor').showModal();
+  }
+  function resetEditor() {
+    $('edit-message').replaceChildren();
+    $('edit-save').textContent = 'Save';
+    $('edit-delete').textContent = 'Delete list';
+  }
+  function saveEditor() {
+    const { cards, unknown } = lists.fromText($('edit-text').value, active);
+    if (unknown.length && $('edit-save').textContent === 'Save') {
+      $('edit-message').replaceChildren(`${unknown.length} line${unknown.length === 1 ? ' doesn’t' : 's don’t'} match a card. Fix the spelling, or save without:`,
+        el('ul', {}, ...unknown.slice(0, 20).map(u => el('li', { textContent: u })), unknown.length > 20 ? el('li', { textContent: `and ${unknown.length - 20} more` }) : null));
+      $('edit-save').textContent = 'Save without these';
+      return;
+    }
+    lists.replace(active, $('edit-name').value, cards);
+    $('editor').close();
+    run(); renderCard();
+  }
+  function wireLists() {
+    $('lists-open').onclick = () => openLists();
+    $('lists').addEventListener('close', () => { waiting = null; });
+    $('list-new').onsubmit = e => { e.preventDefault(); useList(lists.add($('list-new-name').value), false); $('lists').close(); };
+    $('scope-all').onclick = () => { browsing = false; changed(); };
+    $('scope-list').onclick = () => { browsing = true; changed(); };
+    $('list-done').onclick = () => useList(null, false);
+    $('list-edit').onclick = openEditor;
+    $('edit-save').onclick = saveEditor;
+    $('edit-text').oninput = resetEditor;
+    $('edit-copy').onclick = async () => {
+      try { await navigator.clipboard.writeText($('edit-text').value); } catch { $('edit-text').select(); document.execCommand('copy'); }
+      $('edit-message').textContent = 'Copied.';
+    };
+    $('edit-delete').onclick = () => {
+      if ($('edit-delete').textContent === 'Delete list') { $('edit-delete').textContent = 'Really delete?'; return; }
+      lists.remove(active.id);
+      $('editor').close();
+      useList(null, false);
+    };
+    addEventListener('storage', e => { // changed in another tab
+      if (e.key !== CardLists.KEY) return;
+      lists.load();
+      active = active && lists.get(active.id);
+      if (!active) browsing = false;
+      renderLists();
+    });
+  }
+
+  function renderCard() {
+    const box = $('card'), c = current;
+    document.body.classList.toggle('viewing', !!c);
+    document.title = c ? c.n + ' · Offline card browser' : 'Offline card browser';
+    for (const a of $('list').querySelectorAll('[aria-current]')) a.removeAttribute('aria-current');
+    if (!c) return box.replaceChildren(el('p', { className: 'empty', textContent: 'Choose a card to read it here.' }));
+    $('list').querySelector(`[data-key="${CSS.escape(keyOf(c))}"]`)?.setAttribute('aria-current', 'true');
+
+    const close = el('button', { className: 'close', type: 'button', textContent: '← Results', onclick: closeCard });
+    const faces = el('div', { className: 'faces' }, ...sides(c).map(side => frame(c, side)));
+    const facts = el('dl', { className: 'facts' });
+    const fact = (k, ...v) => facts.append(el('dt', { textContent: k }), el('dd', {}, ...v));
+    fact('Mana value', String(c.v));
+    fact('Color identity', [...'WUBRG'].filter(x => c.i.includes(x)).join('') || 'Colorless');
+    fact('Listed printing', `${data.sets[c.s]} (${c.s.toUpperCase()}) #${c.N}, ${RARITY[c.r].toLowerCase()}, ${c.a}`);
+    if (c.e) fact('EDHREC rank', '#' + c.e.toLocaleString());
+    const notes = [c.R && 'Reserved List', c.g && 'Commander Game Changer', c.D && 'Digital only'].filter(Boolean);
+    if (notes.length) fact('Notes', notes.join(', '));
+    const legal = el('ul', { className: 'legal' }, ...data.formats.map((f, i) =>
+      el('li', { className: c.l[i] }, el('span', { textContent: formatName(f) }), el('span', { textContent: LEGAL[c.l[i]] }))));
+    const adder = el('div', { className: 'adder' }, active ? stepper(c) : el('button', { type: 'button', textContent: 'Add to a list', onclick: () => openLists(c) }),
+      active ? el('span', { textContent: active.name }) : null, el('span', { className: 'dim', id: 'in-lists' }));
+    box.replaceChildren(close, faces, adder, facts, el('h3', { textContent: 'Legality' }), legal,
+      el('a', { className: 'out', href: `https://scryfall.com/card/${c.s}/${encodeURIComponent(c.N)}`, target: '_blank', rel: 'noopener', textContent: 'Open on Scryfall (needs internet)' }));
+    box.scrollTop = 0;
+    renderLists();
+  }
+
+  // ---- state <-> URL hash ----
+  const pressed = () => [...$('colors').querySelectorAll('[aria-pressed=true]')].map(b => b.value).join('');
+  function stateParams(card) {
+    const p = new URLSearchParams();
+    for (const id of FIELDS) if ($(id).value && $(id).value !== DEFAULTS[id]) p.set(id, $(id).value);
+    if (pressed()) p.set('colors', pressed());
+    if ($('extras').checked) p.set('extras', '1');
+    if (browsing) p.set('list', active.id);
+    if (card) p.set('card', card);
+    return p;
+  }
+  function saveState(push) {
+    try { history[push ? 'pushState' : 'replaceState'](null, '', '#' + stateParams(current && keyOf(current))); return true; }
+    catch { return false; } // some embedded viewers forbid history changes; the app works without it
+  }
+  function loadState() {
+    const p = new URLSearchParams(location.hash.slice(1));
+    for (const id of FIELDS) $(id).value = p.get(id) ?? DEFAULTS[id] ?? '';
+    for (const b of $('colors').children) b.setAttribute('aria-pressed', (p.get('colors') || '').includes(b.value));
+    $('extras').checked = p.has('extras');
+    const list = lists.get(p.get('list'));
+    if (list) active = list;
+    browsing = !!list;
+    current = byKey.get(p.get('card')) || null;
+    run();
+    renderCard();
+  }
+
+  function filterQuery() {
+    const out = [];
+    if (pressed()) out.push($('cmode').value + pressed());
+    if ($('type').value) out.push('t:' + $('type').value);
+    if ($('rarity').value) out.push('r:' + $('rarity').value);
+    if ($('mv').value) out.push($('mv').value);
+    if ($('format').value) out.push('f:' + $('format').value);
+    return out.join(' ');
+  }
+  function run() {
+    const r = CardSearch.search(data, $('q').value, {
+      filters: filterQuery(), order: $('order').value, direction: $('direction').value, extras: $('extras').checked,
+      within: browsing ? lists.cards(active) : null,
+    });
+    results = r.cards; shown = 0;
+    $('list').className = $('view').value;
+    $('list').replaceChildren();
+    $('results').scrollTop = 0;
+    more();
+    $('status').textContent = results.length ? `${results.length.toLocaleString()} card${results.length === 1 ? '' : 's'}`
+      : browsing && !active.cards.length ? 'This list is empty. Switch to All cards to add some, or paste them in with Edit list.'
+      : 'No cards match. Try removing a filter or checking the spelling.';
+    $('warnings').replaceChildren(...r.warnings.map(w => el('li', { textContent: `Ignored: ${w}.` })));
+    renderLists();
+    const count = filterQuery().split(' ').filter(Boolean).length;
+    $('filters-toggle').textContent = count ? `Filters (${count})` : 'Filters';
+  }
+  function changed() { clearTimeout(timer); run(); saveState(); }
+
+  function openCard(c) {
+    const push = !current;
+    current = c;
+    if (saveState(push) && push) pushed = true;
+    renderCard();
+  }
+  function closeCard() {
+    const key = current && keyOf(current);
+    current = null;
+    renderCard();
+    if (pushed) { pushed = false; closing = true; history.back(); } else saveState();
+    $('list').querySelector(`[data-key="${CSS.escape(key || '')}"]`)?.focus();
+  }
+
+  function wire() {
+    const options = (id, list) => $(id).append(...list.map(([value, textContent]) => el('option', { value, textContent })));
+    options('type', ['Creature', 'Instant', 'Sorcery', 'Artifact', 'Enchantment', 'Planeswalker', 'Land', 'Battle', 'Legendary'].map(t => [t.toLowerCase(), t]));
+    options('rarity', [['common', 'Common'], ['uncommon', 'Uncommon'], ['rare', 'Rare'], ['mythic', 'Mythic']]);
+    options('mv', [...[0, 1, 2, 3, 4, 5, 6].map(n => ['mv=' + n, 'Mana value ' + n]), ['mv>=7', 'Mana value 7+']]);
+    options('format', data.formats.map(f => [f, formatName(f)]));
+    for (const c of 'WUBRGC') {
+      const b = el('button', { type: 'button', value: c, className: c, title: COLORS[c], textContent: c });
+      b.setAttribute('aria-label', COLORS[c]); b.setAttribute('aria-pressed', 'false');
+      b.onclick = () => {
+        const on = b.getAttribute('aria-pressed') !== 'true';
+        // Colorless can't be combined with a color.
+        if (on) for (const o of $('colors').children) if ((o.value === 'C') !== (c === 'C')) o.setAttribute('aria-pressed', 'false');
+        b.setAttribute('aria-pressed', on);
+        changed();
+      };
+      $('colors').append(b);
+    }
+    $('controls').onsubmit = e => { e.preventDefault(); changed(); $('q').blur(); };
+    $('q').oninput = () => { clearTimeout(timer); timer = setTimeout(changed, 120); };
+    $('filters').onchange = changed;
+    $('clear').onclick = () => {
+      for (const id of FIELDS) if (id !== 'view') $(id).value = DEFAULTS[id] || '';
+      for (const b of $('colors').children) b.setAttribute('aria-pressed', 'false');
+      $('extras').checked = false;
+      changed();
+    };
+    $('filters-toggle').onclick = () => $('filters-toggle').setAttribute('aria-expanded', $('filters').classList.toggle('open'));
+    $('list').onclick = e => {
+      const a = e.target.closest('a');
+      if (!a || e.metaKey || e.ctrlKey || e.shiftKey) return;
+      e.preventDefault();
+      openCard(byKey.get(a.dataset.key));
+      if (getComputedStyle($('card')).position === 'fixed') $('card').focus();
+    };
+    $('syntax').append(...SYNTAX.map(([q, what]) => el('tr', {},
+      el('td', {}, el('button', { type: 'button', textContent: q, onclick: () => { $('q').value = q; $('help').close(); changed(); } })),
+      el('td', { textContent: what }))));
+    $('help-open').onclick = () => $('help').showModal();
+    addEventListener('popstate', () => {
+      pushed = false;
+      // Our own close: keep the search as it is now, not as it was when the card was opened.
+      if (closing) { closing = false; saveState(); } else loadState();
+    });
+    addEventListener('keydown', e => {
+      if (document.querySelector('dialog[open]') || e.metaKey || e.ctrlKey || e.altKey) return;
+      const [back, ahead] = $('view').value === 'cards' ? ['ArrowLeft', 'ArrowRight'] : ['ArrowUp', 'ArrowDown'];
+      const typing = /^(INPUT|SELECT)$/.test(document.activeElement.tagName);
+      if (e.key === '/' && !typing) { e.preventDefault(); $('q').focus(); $('q').select(); }
+      else if (e.key === 'Escape' && current && !typing) closeCard();
+      else if ((e.key === ahead || e.key === back) && document.activeElement.closest('#list')) {
+        const li = document.activeElement.closest('li');
+        const next = (e.key === ahead ? li.nextElementSibling : li.previousElementSibling)?.firstChild;
+        if (next) { e.preventDefault(); next.focus(); if (current) openCard(byKey.get(next.dataset.key)); }
+      }
+    });
+    new IntersectionObserver(es => { if (es[0].isIntersecting) more(); }, { root: $('results'), rootMargin: '800px' }).observe($('sentinel'));
+    $('about').textContent = `Card data from Scryfall, built ${data.updated}. Each card is listed once, with one representative printing. Unofficial fan content, not approved or endorsed by Wizards of the Coast. Magic: The Gathering is © Wizards of the Coast LLC.`;
+  }
+
+  async function load() {
+    const inline = $('card-data');
+    let bytes;
+    if (inline) { bytes = Uint8Array.from(atob(inline.textContent), c => c.charCodeAt(0)); inline.remove(); }
+    else {
+      const res = await fetch('cards.bin');
+      if (!res.ok) throw new Error(`cards.bin: ${res.status}`);
+      bytes = new Uint8Array(await res.arrayBuffer());
+    }
+    // Some hosts decompress on the way, so check rather than assume.
+    const zipped = bytes[0] === 0x1f && bytes[1] === 0x8b;
+    const body = zipped ? new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip')) : bytes;
+    return CardSearch.prepare(await new Response(body).json());
+  }
+
+  load().then(d => {
+    data = d;
+    for (const c of data.cards) byKey.set(keyOf(c), c);
+    lists = CardLists.create(data, CardSearch.foldName, () => localStorage);
+    try { active = lists.get(localStorage.getItem('offline-card-active-list')); } catch { /* storage blocked */ }
+    wire();
+    wireLists();
+    loadState();
+    if (!$('card-data') && 'serviceWorker' in navigator && document.querySelector('link[rel=manifest]')) {
+      navigator.serviceWorker.register('sw.js').catch(console.error);
+      navigator.storage?.persist?.();
+    }
+  }).catch(e => {
+    console.error(e);
+    $('status').textContent = 'The card data didn’t load. Reload the page; if it keeps failing, rebuild with build.py.';
+  });
+})();
