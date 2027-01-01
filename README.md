@@ -8,6 +8,8 @@ Search every Magic card with Scryfall-style syntax, without a connection. Text o
 - `dist/cards.html`: the whole app and its data in one file. Open it directly.
 - `dist/site/`: the installable version. Host it on any static HTTPS host; after the first visit it works offline.
 
+On every push to `main`, and every Monday, `.github/workflows/pages.yml` rebuilds with the latest cards, runs the tests and publishes `dist/site/` to GitHub Pages (Settings > Pages > Source: GitHub Actions).
+
 Lists are saved in the browser (localStorage), so they belong to one browser on one device. Edit list shows a list as text for copying out or pasting in.
 
 Rerun `build.py` for new sets. Tests: `node --test test/` after a build.
