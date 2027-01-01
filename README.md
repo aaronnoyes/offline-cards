@@ -20,4 +20,4 @@ Oracle Cards has one printing per card, so set, rarity and date filters only see
 
 Offline card browser is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC. See the [Fan Content Policy](https://company.wizards.com/en/legal/fancontentpolicy).
 
-Card data comes from [Scryfall](https://scryfall.com). This project is not made, endorsed or supported by Scryfall. Keep it free to use: both policies rule out charging for access.
+Card data comes from [Scryfall](https://scryfall.com), and card tags from its [Tagger](https://tagger.scryfall.com) project. This project is not made, endorsed or supported by Scryfall. Keep it free to use: both policies rule out charging for access.

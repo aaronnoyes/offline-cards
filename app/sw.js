@@ -1,6 +1,6 @@
 // build.py replaces the version with a hash of the site, so each build is a new cache.
 const CACHE = 'cards-__VERSION__';
-const FILES = ['./', 'style.css', 'search.js', 'lists.js', 'app.js', 'cards.bin', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png'];
+const FILES = ['./', 'style.css', 'search.js', 'lists.js', 'tags.js', 'app.js', 'cards.bin', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => e.waitUntil((async () => {
   const cache = await caches.open(CACHE);

@@ -26,6 +26,7 @@ const CardSearch = (() => {
     banned: 'banned', restricted: 'restricted', is: 'is', not: 'not', produces: 'produces',
     year: 'year', date: 'date', layout: 'layout', order: 'order', sort: 'order',
     dir: 'direction', direction: 'direction', include: 'include',
+    otag: 'tag', oracletag: 'tag', function: 'tag', similar: 'similar', like: 'similar',
   };
 
   const fold = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
@@ -211,7 +212,24 @@ const CardSearch = (() => {
       case 'layout': return c => c.L === v;
       case 'year': need(/^\d{4}$/.test(v), 'a year'); return c => cmp(+c.a.slice(0, 4), +v);
       case 'date': need(/^\d{4}-\d\d-\d\d$/.test(v), 'a YYYY-MM-DD date'); return c => cmp(c.a, v);
-      case 'order': need(Object.hasOwn(SORTS, v), 'a sort order'); ctx.order = v; return null;
+      case 'tag': {
+        const t = ctx.data.tagger?.find(value);
+        if (!t) {
+          const near = (ctx.data.tagger?.suggest(value) || []).map(s => s.slug).join(', ');
+          throw new Ignored(`“${value}” isn’t a Tagger tag${near ? ` (try ${near})` : ''}`);
+        }
+        const members = ctx.data.tagger.members(t);
+        return c => members.has(c.index);
+      }
+      case 'similar': {
+        const want = foldName(value);
+        const card = ctx.data.cards.find(c => c.nameKey === want && !c.x) || ctx.data.cards.find(c => c.faces.some(f => foldName(f.n) === want));
+        need(card && ctx.data.tagger, 'a card name');
+        const scores = ctx.data.tagger.similar(card);
+        ctx.similarTo = card; ctx.scores = scores;
+        return c => scores.has(c);
+      }
+      case 'order': need(Object.hasOwn(SORTS, v), 'a sort order'); ctx.order = v; ctx.ordered = true; return null;
       case 'direction': need(/^(asc|desc)$/.test(v), '“asc” or “desc”'); ctx.direction = v; return null;
       case 'include': need(v === 'extras', '“extras”'); ctx.extras = true; return null;
     }
@@ -314,6 +332,11 @@ const CardSearch = (() => {
     const ctx = { data, warnings: [], order, direction, extras };
     const f = parse(filters, ctx), q = parse(query, ctx);
     const cards = (within || data.cards).filter(c => (within || ctx.extras || !c.x) && f(c) && q(c));
+    if (ctx.scores && ctx.order === 'name' && !ctx.ordered) { // closest first, unless asked otherwise
+      const score = c => ctx.scores.get(c) || 0;
+      cards.sort((a, b) => score(b) - score(a) || a.index - b.index);
+      return { cards, warnings: ctx.warnings, similarTo: ctx.similarTo };
+    }
     if (ctx.order === 'list') {
       if (within) return { cards: ctx.direction === 'desc' ? cards.reverse() : cards, warnings: ctx.warnings };
       ctx.order = 'name';

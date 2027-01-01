@@ -17,6 +17,7 @@
     ['r>=rare', 'Rarity of the listed printing'], ['s:neo', 'Set of the listed printing'],
     ['year>=2024', 'Year of the listed printing'], ['produces:g', 'Makes green mana'],
     ['is:commander', 'Also permanent, spell, vanilla, historic, dfc, mdfc, split, reserved, gamechanger, funny, digital'],
+    ['otag:removal', 'Tagger tag: what a card does'], ['similar:"Rhystic Study" f:commander', 'Cards that do similar things, closest first'],
     ['t:dragon order:mv', 'Sort from the search box'], ['t:treasure include:extras', 'Include tokens, emblems, planes'],
   ];
 
@@ -208,6 +209,31 @@
     });
   }
 
+  // ---- tags and similar cards ----
+  function searchFor(q) {
+    $('q').value = q;
+    browsing = false;
+    if (current && phone()) closeCard();
+    changed();
+  }
+  function tagSection(c) {
+    const tags = data.tagger.on(c), useful = tags.filter(t => !t.trivia), trivia = tags.filter(t => t.trivia);
+    const chips = list => el('div', { className: 'tags' }, ...list.map(t =>
+      el('button', { type: 'button', textContent: t.slug, title: t.about, onclick: () => searchFor('otag:' + t.slug) })));
+    if (!tags.length) return null;
+    return el('section', {}, el('h3', { textContent: 'Tags' }), useful.length ? chips(useful) : null,
+      trivia.length ? el('details', {}, el('summary', { textContent: `Trivia tags (${trivia.length})` }), chips(trivia)) : null);
+  }
+  function similarSection(c) {
+    const top = [...data.tagger.similar(c)].filter(([o]) => !o.x).sort((a, b) => b[1] - a[1] || a[0].index - b[0].index);
+    if (!top.length) return null;
+    return el('section', {}, el('h3', { textContent: 'Similar cards' }),
+      el('ul', { className: 'similar' }, ...top.slice(0, 6).map(([o]) => el('li', {}, el('button', { type: 'button', onclick: () => openCard(o, true) },
+        el('span', { className: 'title' }, el('b', { textContent: o.n }), cost(o.faces[0].m)),
+        el('span', { className: 'dim', textContent: data.tagger.shared(c, o).map(t => t.slug).join(', ') }))))),
+      top.length > 6 ? el('button', { type: 'button', textContent: `Show all ${top.length.toLocaleString()}`, onclick: () => searchFor(`similar:"${c.n.replace(/"/g, '\\"')}"`) }) : null);
+  }
+
   function renderCard() {
     const box = $('card'), c = current;
     document.body.classList.toggle('viewing', !!c);
@@ -230,8 +256,8 @@
       el('li', { className: c.l[i] }, el('span', { textContent: formatName(f) }), el('span', { textContent: LEGAL[c.l[i]] }))));
     const adder = el('div', { className: 'adder' }, active ? stepper(c) : el('button', { type: 'button', textContent: 'Add to a list', onclick: () => openLists(c) }),
       active ? el('span', { textContent: active.name }) : null, el('span', { className: 'dim', id: 'in-lists' }));
-    box.replaceChildren(close, faces, adder, facts, el('h3', { textContent: 'Legality' }), legal,
-      el('a', { className: 'out', href: `https://scryfall.com/card/${c.s}/${encodeURIComponent(c.N)}`, target: '_blank', rel: 'noopener', textContent: 'Open on Scryfall (needs internet)' }));
+    box.replaceChildren(...[close, faces, adder, similarSection(c), tagSection(c), facts, el('h3', { textContent: 'Legality' }), legal,
+      el('a', { className: 'out', href: `https://scryfall.com/card/${c.s}/${encodeURIComponent(c.N)}`, target: '_blank', rel: 'noopener', textContent: 'Open on Scryfall (needs internet)' })].filter(Boolean));
     box.scrollTop = 0;
     renderLists();
   }
@@ -283,7 +309,7 @@
     $('list').replaceChildren();
     $('results').scrollTop = 0;
     more();
-    $('status').textContent = results.length ? `${results.length.toLocaleString()} card${results.length === 1 ? '' : 's'}`
+    $('status').textContent = results.length ? `${results.length.toLocaleString()} card${results.length === 1 ? '' : 's'}${r.similarTo ? ` similar to ${r.similarTo.n}, closest first` : ''}`
       : browsing && !active.cards.length ? 'This list is empty. Switch to All cards to add some, or paste them in with Edit list.'
       : 'No cards match. Try removing a filter or checking the spelling.';
     $('warnings').replaceChildren(...r.warnings.map(w => el('li', { textContent: `Ignored: ${w}.` })));
@@ -308,10 +334,10 @@
   }
   function changed() { clearTimeout(timer); run(); saveState(); }
 
-  function openCard(c) {
-    const push = !current;
+  function openCard(c, step = false) { // step: from one card to another, so Back returns to the first
+    const push = !current || step;
     current = c;
-    if (saveState(push) && push) pushed = true;
+    if (saveState(push) && push) pushed = !step;
     renderCard();
   }
   function closeCard() {
@@ -408,6 +434,7 @@
   load().then(d => {
     data = d;
     for (const c of data.cards) byKey.set(keyOf(c), c);
+    data.tagger = CardTags.create(data);
     lists = CardLists.create(data, CardSearch.foldName, () => localStorage);
     try { active = lists.get(localStorage.getItem('offline-card-active-list')); } catch { /* storage blocked */ }
     wire();

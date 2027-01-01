@@ -113,6 +113,13 @@ main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1
 .legal li { display: flex; justify-content: space-between; gap: 8px; }
 .legal .n { color: var(--soft); } .legal .l span:last-child { font-weight: 600; color: var(--accent); }
 .legal .b span:last-child, .legal .r span:last-child { font-weight: 600; text-decoration: underline; }
+.tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.tags button { font-size: 13px; min-height: 32px; border-radius: 16px; padding: 2px 11px; overflow-wrap: anywhere; }
+#card details { margin-top: 8px; font-size: 14px; color: var(--soft); } #card summary { cursor: pointer; padding: 6px 0; }
+.similar { list-style: none; margin: 0 0 8px; padding: 0; }
+.similar button { width: 100%; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; padding: 7px 4px; text-align: left; display: grid; gap: 1px; }
+.similar button:hover { background: var(--hover); }
+.similar .dim { font-size: 13px; overflow-wrap: anywhere; }
 .out { display: inline-block; margin-top: 18px; color: var(--accent); }
 
 #help, #lists, #editor, #about { border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: inherit; width: min(44rem, calc(100vw - 24px)); max-height: 86vh; padding: 18px 22px; }
