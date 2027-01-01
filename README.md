@@ -10,7 +10,7 @@ Search every Magic card with Scryfall-style syntax, without a connection. Text o
 
 On every push to `main`, and every Monday, `.github/workflows/pages.yml` rebuilds with the latest cards, runs the tests and publishes `dist/site/` to GitHub Pages (Settings > Pages > Source: GitHub Actions).
 
-Lists are saved in the browser (localStorage), so they belong to one browser on one device. Edit list shows a list as text for copying out or pasting in.
+Lists are saved in the browser (localStorage), so they belong to one browser on one device. Lists can be exported to and imported from text files, one list or all of them at once; ordinary decklist files work too.
 
 Rerun `build.py` for new sets. Tests: `node --test test/` after a build.
 

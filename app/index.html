@@ -105,7 +105,13 @@
     <input id="list-new-name" aria-label="New list name" placeholder="New list name" autocomplete="off" maxlength="80">
     <button>Create list</button>
   </form>
-  <p class="dim">Lists are saved only in this browser. To back one up or move it, open it, choose Edit list, then Copy.</p>
+  <div class="actions">
+    <button type="button" id="lists-import">Import from file</button>
+    <button type="button" id="lists-export">Export all lists</button>
+  </div>
+  <input type="file" id="import-file" multiple hidden aria-label="List files to import">
+  <div id="lists-message" role="status"></div>
+  <p class="dim">Lists are saved only on this device. Export them for a backup, or to import them somewhere else. Any decklist text file works too.</p>
 </dialog>
 <dialog id="editor" aria-labelledby="editor-title">
   <form method="dialog"><h2 id="editor-title">Edit list</h2><button>Cancel</button></form>
@@ -116,6 +122,7 @@
   <div class="actions">
     <button type="button" id="edit-save" class="primary">Save</button>
     <button type="button" id="edit-copy">Copy</button>
+    <button type="button" id="edit-export">Export</button>
     <button type="button" id="edit-delete">Delete list</button>
   </div>
 </dialog>

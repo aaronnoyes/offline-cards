@@ -55,7 +55,11 @@ const CardLists = (() => {
     api.total = list => list.cards.reduce((n, e) => n + e.q, 0);
     api.containing = c => lists.filter(l => entryOf(l, c));
 
-    api.toText = list => list.cards.map(e => `${e.q} ${e.n}`).join('\n');
+    // Cards that share a name (mostly tokens) also get "(SET) number", so the text says which.
+    api.toText = list => list.cards.map(e => {
+      const c = cardOf(e);
+      return `${e.q} ${e.n}${c && find(e.n) !== c ? ` (${c.s.toUpperCase()}) ${c.N}` : ''}`;
+    }).join('\n');
     // Accepts "Name", "4 Name", "4x Name", and deck exports like "4 Name (SET) 123 *F*".
     api.fromText = (text, list) => {
       const cards = [], unknown = [], seen = new Map();
@@ -74,7 +78,10 @@ const CardLists = (() => {
         if (!hit) {
           const m = line.match(/^(?:(\d{1,4})\s*x?\s+)?(.+)$/i);
           if (m[1]) q = +m[1];
-          hit = match(m[2]) || match(m[2].replace(/\s+[([][a-z0-9]{2,6}[)\]].*$/i, '')) || match(m[2].replace(/\s+\*.*$/, ''));
+          const exact = m[2].match(/^(.+?)\s+\(([a-z0-9]+)\)\s+(\S+)/i);
+          const c = exact && byKey.get(exact[2].toLowerCase() + '/' + exact[3]);
+          if (c && foldName(c.n) === foldName(exact[1])) hit = { n: c.n, k: c.s + '/' + c.N };
+          hit ||= match(m[2]) || match(m[2].replace(/\s+[([][a-z0-9]{2,6}[)\]].*$/i, '')) || match(m[2].replace(/\s+\*.*$/, ''));
         }
         if (!hit) { unknown.push(line); continue; }
         if (!q) continue;
@@ -83,6 +90,40 @@ const CardLists = (() => {
         else { const e = { ...hit, q }; seen.set(id, e); cards.push(e); }
       }
       return { cards, unknown };
+    };
+
+    // A file holds any number of lists, each under a "# List: name" line. Without one of
+    // those it's read as a single decklist, named after the file.
+    const MARK = '# List: ';
+    api.exportAll = () => lists.map(l => MARK + l.name + '\n' + api.toText(l)).join('\n\n') + '\n';
+    api.exportOne = (name, text) => MARK + name + '\n' + text.trim() + '\n';
+    api.importText = (text, fallback) => { // only ever adds lists; never changes existing ones
+      const report = { added: [], same: [], empty: false, unknown: [] };
+      const sections = [];
+      let section = { name: fallback, body: [], marked: false };
+      for (const line of text.replace(/^\uFEFF/, '').split(/\r\n?|\n/)) {
+        if (line.startsWith(MARK.trim())) {
+          sections.push(section);
+          section = { name: line.slice(MARK.trim().length).trim(), body: [], marked: true };
+        } else section.body.push(line);
+      }
+      sections.push(section);
+      for (const { name, body, marked } of sections) {
+        const { cards, unknown } = api.fromText(body.join('\n'));
+        report.unknown.push(...unknown);
+        if (!cards.length && !marked) continue;
+        const base = name.trim() || 'Untitled list';
+        const same = l => l.cards.length === cards.length && cards.every((e, i) => l.cards[i].q === e.q && cardOf(l.cards[i]) === cardOf(e));
+        const taken = new Set(lists.map(l => l.name));
+        if (lists.some(l => l.name === base && same(l))) { report.same.push(base); continue; }
+        let free = base;
+        for (let n = 2; taken.has(free); n++) free = `${base} (${n})`;
+        api.add(free).cards = cards;
+        report.added.push(free);
+      }
+      save();
+      report.empty = !report.added.length && !report.same.length;
+      return report;
     };
     api.load();
     return api;

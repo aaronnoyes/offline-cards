@@ -148,14 +148,19 @@
   }
   function openLists(card = null) {
     waiting = card;
-    const all = lists.all();
+    $('lists-message').replaceChildren();
+    $('list-new-name').value = '';
+    fillLists();
+    $('lists').showModal();
+  }
+  function fillLists() {
+    const all = lists.all(), card = waiting;
+    $('lists-export').hidden = !all.length;
     $('lists-hint').textContent = card ? `Choose a list to add ${card.n} to, or make a new one.`
       : all.length ? 'Open a list to browse it or add cards.' : 'Make a list, then add cards to it from any search.';
     $('lists-all').replaceChildren(...all.map(l => el('li', {}, el('button', {
       type: 'button', onclick: () => { const adding = !!waiting; useList(l, !adding && l.cards.length > 0); $('lists').close(); },
-    }, el('b', { textContent: l.name }), el('span', { className: 'dim', textContent: `${lists.total(l)} cards` })))));
-    $('list-new-name').value = '';
-    $('lists').showModal();
+    }, el('b', { textContent: l.name }), el('span', { className: 'dim', textContent: `${lists.total(l)} card${lists.total(l) === 1 ? '' : 's'}` })))));
   }
   function openEditor() {
     $('edit-name').value = active.name;
@@ -167,6 +172,34 @@
     $('edit-message').replaceChildren();
     $('edit-save').textContent = 'Save';
     $('edit-delete').textContent = 'Delete list';
+  }
+  // Phones get the share sheet, which is how an installed app saves to Files; elsewhere, a download.
+  async function exportFile(name, text, say) {
+    const file = new File([text], name.replace(/[\\/:*?"<>|\n]+/g, ' ').trim() + '.txt', { type: 'text/plain' });
+    if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) {
+      try { await navigator.share({ files: [file] }); return; } catch (e) { if (e.name === 'AbortError') return; }
+    }
+    const a = el('a', { href: URL.createObjectURL(file), download: file.name });
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    say(`Exported ${file.name}.`);
+  }
+  async function importFiles(files) {
+    const notes = [], unknown = [];
+    for (const file of files) {
+      let r;
+      try { r = lists.importText(await file.text(), file.name.replace(/\.[^.]+$/, '')); } catch { notes.push(`Couldn’t read ${file.name}.`); continue; }
+      if (r.added.length) notes.push(`Imported ${r.added.join(', ')}.`);
+      if (r.same.length) notes.push(`Already here, so left alone: ${r.same.join(', ')}.`);
+      if (r.empty) notes.push(`No cards found in ${file.name}.`);
+      else unknown.push(...r.unknown);
+    }
+    if (!lists.saved) notes.push('This browser won’t save lists, so they’ll be gone when you close it.');
+    fillLists();
+    renderLists();
+    $('lists-message').replaceChildren(el('div', { textContent: notes.join(' ') }), unknown.length ? el('div', {},
+      `${unknown.length} line${unknown.length === 1 ? ' didn’t' : 's didn’t'} match a card and ${unknown.length === 1 ? 'was' : 'were'} left out:`,
+      el('ul', {}, ...unknown.slice(0, 20).map(u => el('li', { textContent: u })), unknown.length > 20 ? el('li', { textContent: `and ${unknown.length - 20} more` }) : null)) : '');
   }
   function saveEditor() {
     const { cards, unknown } = lists.fromText($('edit-text').value, active);
@@ -194,6 +227,13 @@
       try { await navigator.clipboard.writeText($('edit-text').value); } catch { $('edit-text').select(); document.execCommand('copy'); }
       $('edit-message').textContent = 'Copied.';
     };
+    $('edit-export').onclick = () => {
+      const name = $('edit-name').value.trim() || active.name;
+      exportFile(name, lists.exportOne(name, $('edit-text').value), t => { $('edit-message').textContent = t; });
+    };
+    $('lists-export').onclick = () => exportFile(`Card lists ${new Date().toLocaleDateString('sv')}`, lists.exportAll(), t => { $('lists-message').textContent = t; });
+    $('lists-import').onclick = () => $('import-file').click();
+    $('import-file').onchange = async e => { const files = [...e.target.files]; e.target.value = ''; await importFiles(files); };
     $('edit-delete').onclick = () => {
       if ($('edit-delete').textContent === 'Delete list') { $('edit-delete').textContent = 'Really delete?'; return; }
       lists.remove(active.id);

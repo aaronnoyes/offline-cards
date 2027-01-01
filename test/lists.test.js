@@ -53,3 +53,27 @@ test('searching inside a list', () => {
   assert.deepEqual(q('c:r'), ['Lightning Bolt']);
   assert.ok(S.search(data, 'bolt', { order: 'list' }).cards.length > 1);
 });
+
+test('export and import round trip, tokens included', () => {
+  const a = make(), one = a.add('Burn'), two = a.add('Tokens, etc.');
+  a.change(one, card('Lightning Bolt'), 4);
+  const soldiers = data.cards.filter(c => c.x && c.n === 'Soldier').slice(0, 3);
+  assert.ok(soldiers.length > 1);
+  soldiers.forEach((c, i) => a.change(two, c, i + 1));
+  const b = make(), r = b.importText('\uFEFF' + a.exportAll().replace(/\n/g, '\r\n'), 'file');
+  assert.deepEqual(r, { added: ['Burn', 'Tokens, etc.'], same: [], empty: false, unknown: [] });
+  assert.deepEqual(b.all().map(l => l.cards), a.all().map(l => l.cards));
+});
+test('importing never changes existing lists', () => {
+  const a = make(), l = a.add('Burn'); a.change(l, card('Lightning Bolt'), 4);
+  const text = a.exportAll();
+  assert.deepEqual(a.importText(text, 'f').same, ['Burn']);
+  a.change(l, card('Sol Ring'), 1);
+  assert.deepEqual(a.importText(text, 'f').added, ['Burn (2)']);
+  assert.equal(a.toText(l), '4 Lightning Bolt\n1 Sol Ring');
+});
+test('importing a plain decklist or the wrong file', () => {
+  const a = make();
+  assert.deepEqual(a.importText('Deck\n4 Lightning Bolt (CLB) 187\n2 Blorp', 'My deck'), { added: ['My deck'], same: [], empty: false, unknown: ['2 Blorp'] });
+  assert.ok(a.importText('<html>nope</html>', 'x').empty); assert.equal(a.all().length, 1);
+});
