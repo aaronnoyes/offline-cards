@@ -345,6 +345,7 @@
     $('syntax').append(...SYNTAX.map(([q, what]) => el('tr', {},
       el('td', {}, el('button', { type: 'button', textContent: q, onclick: () => { $('q').value = q; $('help').close(); changed(); } })),
       el('td', { textContent: what }))));
+    $('about-open').onclick = () => $('about').showModal();
     $('help-open').onclick = () => $('help').showModal();
     addEventListener('popstate', () => {
       pushed = false;
@@ -364,7 +365,7 @@
       }
     });
     new IntersectionObserver(es => { if (es[0].isIntersecting) more(); }, { root: $('results'), rootMargin: '800px' }).observe($('sentinel'));
-    $('about').textContent = `Card data from Scryfall, built ${data.updated}. Each card is listed once, with one representative printing. Unofficial fan content, not approved or endorsed by Wizards of the Coast. Magic: The Gathering is © Wizards of the Coast LLC.`;
+    $('data-note').textContent = `Card data built ${data.updated}. Each card is listed once, with one representative printing.`;
   }
 
   async function load() {
