@@ -1,7 +1,6 @@
 :root {
   color-scheme: light dark;
-  /* iOS blurs whatever sits just below the status bar too, so clear that as well. 0 where there's no inset. */
-  --safe-top: calc(env(safe-area-inset-top, 0px) + min(env(safe-area-inset-top, 0px), 24px));
+  --safe-top: env(safe-area-inset-top, 0px);
   --bg: #f3f4f1; --panel: #fcfdfb; --ink: #1b211e; --soft: #59635d; --line: #d4d9d3;
   --accent: #1f5f4a; --on-accent: #fff; --hover: #e7ebe5;
   --rules: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
@@ -21,13 +20,18 @@ body {
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 [hidden] { display: none !important; }
 
-header { border-bottom: 1px solid var(--line); background: var(--panel); padding: max(10px, var(--safe-top)) 16px 10px; }
+/* Installed iOS 26+ apps blur the top of the page unless a solid, full-width, fixed or sticky
+   element more than 10px tall is there to take the status bar's color from. This is that element;
+   it matches the header and card page beneath it. github.com/rexdotsh/ios-pwa-top-blur */
+#status-bar-color { position: fixed; top: 0; left: 0; right: 0; height: max(11px, var(--safe-top)); z-index: 5; background-color: var(--panel); pointer-events: none; }
+
+header { border-bottom: 1px solid var(--line); background: var(--panel); padding: calc(12px + var(--safe-top)) 16px 10px; }
 .searchbar { display: flex; gap: 8px; }
 /* Put away, the whole search area becomes one line that brings it back. */
 #slim { display: none; width: 100%; justify-content: space-between; align-items: center; gap: 12px; text-align: left; }
 #slim span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #slim b { color: var(--accent); font-weight: 600; }
-#top.collapsed { padding-block: max(5px, var(--safe-top)) 5px; }
+#top.collapsed { padding-block: calc(11px + var(--safe-top)) 5px; }
 #top.collapsed > * { display: none; }
 #top.collapsed > #slim { display: flex; }
 #q { flex: 1; min-width: 0; font-size: 17px; }
@@ -164,7 +168,7 @@ dialog form { gap: 8px; display: flex; justify-content: space-between; align-ite
   #results { padding-inline: 6px; }
   #list.list a { grid-template-columns: minmax(0, 1fr) auto; }
   #list .title { grid-column: 1 / -1; }
-  #card { position: fixed; inset: 0; border: 0; visibility: hidden; padding-top: max(12px, var(--safe-top)); z-index: 2; }
+  #card { position: fixed; inset: 0; border: 0; visibility: hidden; padding-top: calc(12px + var(--safe-top)); z-index: 2; }
   body.viewing #card { visibility: visible; }
   #card .close { display: block; margin-bottom: 14px; }
 }
