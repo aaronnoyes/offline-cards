@@ -13,7 +13,8 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header>
+<header id="top">
+  <button type="button" id="slim" aria-label="Show search"><span id="slim-text"></span><b>Search</b></button>
   <form id="controls" role="search">
     <div class="searchbar">
       <input id="q" type="search" aria-label="Search cards" placeholder="Name, or c:ur t:instant mv&lt;=2"
@@ -21,6 +22,7 @@
       <button type="button" id="filters-toggle" aria-expanded="false" aria-controls="filters">Filters</button>
       <button type="button" id="lists-open">Lists</button>
       <button type="button" id="help-open">Syntax</button>
+      <button type="button" id="search-hide">Hide</button>
     </div>
     <div id="filters">
       <div class="group">

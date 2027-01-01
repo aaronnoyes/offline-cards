@@ -289,7 +289,22 @@
     $('warnings').replaceChildren(...r.warnings.map(w => el('li', { textContent: `Ignored: ${w}.` })));
     renderLists();
     const count = filterQuery().split(' ').filter(Boolean).length;
+    $('slim-text').textContent = [browsing && active.name, $('q').value.trim(), count && `${count} filter${count === 1 ? '' : 's'}`,
+      `${results.length.toLocaleString()} card${results.length === 1 ? '' : 's'}`].filter(Boolean).join(' · ');
     $('filters-toggle').textContent = count ? `Filters (${count})` : 'Filters';
+  }
+  const phone = () => matchMedia('(max-width: 820px)').matches;
+  let scrollFrom = 0; // where scrolling down started, since the search area was last shown
+  function showSearch(show, focus = true) {
+    scrollFrom = $('results').scrollTop;
+    $('top').classList.toggle('collapsed', !show);
+    if (!show) { // reopen with the filters folded away again
+      $('filters').classList.remove('open');
+      $('filters-toggle').setAttribute('aria-expanded', 'false');
+      if (focus) $('slim').focus({ preventScroll: true });
+    }
+    else if (!phone()) $('q').focus(); // on a phone this would pop up the keyboard
+    else $('search-hide').focus({ preventScroll: true });
   }
   function changed() { clearTimeout(timer); run(); saveState(); }
 
@@ -325,7 +340,14 @@
       };
       $('colors').append(b);
     }
-    $('controls').onsubmit = e => { e.preventDefault(); changed(); $('q').blur(); };
+    $('controls').onsubmit = e => { e.preventDefault(); changed(); $('q').blur(); if (phone()) showSearch(false); };
+    $('results').addEventListener('scroll', () => {
+      const top = $('results').scrollTop;
+      scrollFrom = Math.min(scrollFrom, top);
+      if (phone() && top - scrollFrom > 40 && !$('top').classList.contains('collapsed')) showSearch(false, false);
+    }, { passive: true });
+    $('search-hide').onclick = () => showSearch(false);
+    $('slim').onclick = () => showSearch(true);
     $('q').oninput = () => { clearTimeout(timer); timer = setTimeout(changed, 120); };
     $('filters').onchange = changed;
     $('clear').onclick = () => {
@@ -356,7 +378,7 @@
       if (document.querySelector('dialog[open]') || e.metaKey || e.ctrlKey || e.altKey) return;
       const [back, ahead] = $('view').value === 'cards' ? ['ArrowLeft', 'ArrowRight'] : ['ArrowUp', 'ArrowDown'];
       const typing = /^(INPUT|SELECT)$/.test(document.activeElement.tagName);
-      if (e.key === '/' && !typing) { e.preventDefault(); $('q').focus(); $('q').select(); }
+      if (e.key === '/' && !typing) { e.preventDefault(); showSearch(true); $('q').focus(); $('q').select(); }
       else if (e.key === 'Escape' && current && !typing) closeCard();
       else if ((e.key === ahead || e.key === back) && document.activeElement.closest('#list')) {
         const li = document.activeElement.closest('li');
