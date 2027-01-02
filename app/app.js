@@ -181,8 +181,8 @@
   function jumpTo(name) {
     if (!items.some(i => i.group?.name === name)) return;
     const find = () => $('list').querySelector(`.head[data-group="${CSS.escape(name)}"]`);
-    while (!find()) more();
-    find().scrollIntoView({ block: 'start' });
+    while (!find() && shown < items.length) more();
+    find()?.scrollIntoView({ block: 'start' });
   }
   function sectionPicker(c, s) {
     const pick = el('select', { className: 'pick' }, el('option', { value: '', textContent: `By type: ${lists.typeSection(c)}` }),
@@ -385,6 +385,7 @@
       ...theme.groups.map(g => {
         const list = popular(fit.filter(c => data.themer.inGroup(g, c)));
         return el('section', { className: 'role' }, el('h3', { textContent: g.name }), el('p', { className: 'dim', textContent: g.why }),
+          el('div', { className: 'tags from' }, ...tagsIn(g.query).map(t => { const b = button(t.slug, () => show('otag:' + t.slug)); b.title = t.about; return b; })),
           list.length ? el('ul', { className: 'similar' }, ...list.slice(0, 8).map(c => el('li', {}, el('button', { type: 'button', onclick: () => openCard(c) },
             el('span', { className: 'title' }, el('b', { textContent: c.n }), cost(c.faces[0].m)),
             el('span', { className: 'dim', textContent: c.faces[0].t })), stepper(c)))) : el('p', { className: 'dim', textContent: 'None with these filters.' }),
@@ -393,6 +394,7 @@
       el('h3', { textContent: 'Related themes' }),
       el('div', { className: 'tags' }, ...(theme.related || []).map(s => data.themer.find(s)).filter(Boolean).map(t => button(t.name, () => openPage(t.slug)))));
   }
+  const tagsIn = query => [...new Set([...query.matchAll(/(?<!-)otag:([\w-]+)/g)].map(m => data.tagger.find(m[1])).filter(Boolean))];
   function themeSection(c) {
     const fits = data.themer.of(c);
     return fits.length ? el('section', {}, el('h3', { textContent: 'Themes' }), el('div', { className: 'tags' }, ...fits.map(t =>

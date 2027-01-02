@@ -12,6 +12,10 @@ On every push to `main`, and every Monday, `.github/workflows/pages.yml` rebuild
 
 Lists are saved in the browser (localStorage), so they belong to one browser on one device. Lists can be exported to and imported from text files, one list or all of them at once; ordinary decklist files work too.
 
+In a list, cards are grouped by type until you put them in sections of your own (Commander, Ramp, anything). A section can have a target count and can be left out of the deck's numbers. In list text a section is a `## Name` line, with optional notes: `## Lands [37]`, `## Maybeboard [not counted]`.
+
+The themes page comes from `themes.json`: each theme is a few roles, each role a search. Where they came from: [docs/theme-notes.md](docs/theme-notes.md).
+
 Rerun `build.py` for new sets. Tests: `node --test test/` after a build.
 
 Oracle Cards has one printing per card, so set, rarity and date filters only see that printing.

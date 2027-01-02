@@ -22,5 +22,12 @@ test('theme: searches, aliases and ranking', () => {
   assert.ok(blue.cards.some(c => c.n === 'Simulacrum Synthesizer') && blue.cards.every(c => /artifact/.test(c.typeKey)));
   assert.equal(S.search(data, 'theme:nonsense').warnings.length, 1);
   const top = names('theme:aristocrats t:creature').slice(0, 15);
-  assert.ok(top.includes('Blood Artist') && top.includes('Zulaport Cutthroat'), top.join('; '));
+  assert.ok(top.includes('Blood Artist') && top.includes('Viscera Seer'), top.join('; '));
+});
+
+test('the shortcut for finding cards in a role matches a plain search', () => {
+  for (const t of data.themes) for (const g of t.groups) {
+    const plain = data.cards.filter(S.matcher(data, g.query)).length;
+    assert.equal(data.cards.filter(c => data.themer.inGroup(g, c)).length, plain, `${t.slug}: ${g.query}`);
+  }
 });

@@ -23,3 +23,8 @@ test('similar: combines with filters and never lists the card itself', () => {
   assert.ok(white.length && white.every(c => c.colorMasks.includes(1)));
   assert.equal(S.search(data, 'similar:"no such card"').warnings.length, 1);
 });
+
+test('useful tags under a label are not trivia', () => {
+  assert.equal(data.tagger.find('counterspell').trivia, false); assert.equal(data.tagger.find('extra-turn').trivia, false);
+  assert.equal(data.tagger.find('blue-effect').trivia, true); assert.equal(data.tagger.find('alliteration').trivia, true);
+});

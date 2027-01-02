@@ -37,8 +37,10 @@ guest-designer star-trek-episode-saga mechanical-foreshadow fulfilled-futureshif
 great-designer-search-3 tutored-by-name restores-old-rule no-creature-type no-planeswalker-type bablovian-faction-leader
 power-nine you-make-the-card unique-token-type player-spotlight card-game-reference square-stats-matter
 spell-with-no-casting-cost characteristic-defining-ability interrupt has-identical-token specialized
-out-of-color-token blue-effect black-effect red-effect green-effect white-effect one-off the-doctor
+out-of-color-token one-off the-doctor
 """.split())
+# Labels that say little themselves but sit above useful tags (counterspell is under blue-effect).
+LABELS = {"blue-effect", "black-effect", "red-effect", "green-effect", "white-effect"}
 LEGAL = {"legal": "l", "banned": "b", "restricted": "r"}
 
 
@@ -95,6 +97,7 @@ def pack_tags(rows, index):
 
     def trivia(t, path=()):
         if t["slug"] in TRIVIA or t["slug"].startswith("cycle-"): return True
+        if t["slug"] in LABELS: return not path  # trivia itself, but not a reason to call its children trivia
         parents = [by_id[p] for p in t["parent_ids"] if p in by_id and p not in path]
         return bool(parents) and all(trivia(p, path + (t["id"],)) for p in parents)
 

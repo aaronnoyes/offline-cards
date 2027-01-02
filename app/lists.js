@@ -101,7 +101,7 @@ const CardLists = (() => {
       if (j < 0 || j >= list.sections.length) return;
       list.sections.splice(i, 1); list.sections.splice(j, 0, section); save();
     };
-    // Own sections first, in order, then whatever is left by type. A section of your own that's
+    // Own sections first, in order, then whatever is left by type, then set-aside sections. A section of your own that's
     // named after a type, like "Lands", takes in the cards of that type.
     api.grouped = list => {
       const own = (list.sections || []).map(section => ({ name: section.name, section, entries: [], count: 0 }));
@@ -115,7 +115,7 @@ const CardLists = (() => {
         g.entries.push({ card, q: e.q, s: e.s || '' });
         g.count += e.q;
       }
-      return [...own, ...TYPE_ORDER.filter(t => types.has(t)).map(t => types.get(t)), ...[...types.values()].filter(g => !TYPE_ORDER.includes(g.name))];
+      return [...own.filter(g => !g.section.out), ...TYPE_ORDER.filter(t => types.has(t)).map(t => types.get(t)), ...[...types.values()].filter(g => !TYPE_ORDER.includes(g.name)), ...own.filter(g => g.section.out)];
     };
     api.stats = list => {
       const out = { total: 0, aside: 0, lands: 0, value: 0, spells: 0, curve: Array(8).fill(0), pips: { W: 0, U: 0, B: 0, R: 0, G: 0, C: 0 } };

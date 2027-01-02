@@ -73,12 +73,13 @@ main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1
 #themes { overflow-y: auto; padding: 14px 20px 32px; }
 #themes h2 { margin: 12px 0 4px; font-size: 24px; } #themes > p { margin: 0 0 12px; max-width: 65ch; }
 #themes h3 { margin: 26px 0 0; font-size: 17px; } #themes .role > p { margin: 0 0 4px; } #themes h3 + .tags { margin-top: 8px; }
+.from { margin: 4px 0 2px; } .from button { font-size: 12px; min-height: 28px; padding: 1px 9px; color: var(--soft); }
 .theme-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr)); gap: 10px; }
 .theme-grid li { display: grid; }
 .theme-grid button { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 12px 14px; text-align: left; background: var(--panel); }
 .theme-grid b { font-size: 17px; } .theme-grid .dim { margin-top: auto; }
 #list .head { grid-column: 1 / -1; display: flex; flex-direction: row; align-items: baseline; gap: 10px; padding: 14px 8px 2px; }
-#list.cards .head { container-type: normal; }
+#list.cards .head { flex-direction: row; gap: 10px; container-type: normal; }
 #list .head h3 { margin: 0; font-size: 18px; } #list .head span { font-variant-numeric: tabular-nums; }
 .pick { font-size: 14px; max-width: 100%; }
 #list.cards .pick { width: 100%; } #list.list .pick { flex: 0 1 11rem; min-width: 0; }

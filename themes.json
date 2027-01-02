@@ -1,2 +1,319 @@
-[{"slug":"tokens","name":"Tokens","aliases":["go-wide"],"about":"Fill the board with creature tokens, then make them count.","groups":[{"name":"Token makers","why":"Make bodies turn after turn.","query":"otag:repeatable-creature-tokens"},{"name":"Payoffs","why":"Reward a wide board.","query":"otag:synergy-token or otag:token-increaser"}],"related":["aristocrats"]},
-{"slug":"aristocrats","name":"Aristocrats","aliases":[],"about":"Sacrifice creatures for value.","groups":[{"name":"Payoffs","why":"Drain when things die.","query":"otag:blood-artist-ability"},{"name":"Outlets","why":"Sacrifice at will.","query":"otag:sacrifice-outlet-creature"}],"related":["tokens"]}]
+[
+{"slug": "tokens", "name": "Tokens", "aliases": ["go-wide"], "about": "Makes lots of creature tokens, then wins with the size of the board.", "related": ["aristocrats", "typal", "treasure", "extra-combats"],
+ "groups": [
+  {"name": "Token makers", "why": "Steady sources of creatures, turn after turn", "query": "otag:repeatable-creature-tokens"},
+  {"name": "Token doublers", "why": "Get more tokens from every maker", "query": "otag:token-increaser"},
+  {"name": "Token payoffs", "why": "Reward you for making or having tokens", "query": "otag:synergy-token or otag:synergy-token-creature"},
+  {"name": "Team pump", "why": "Turn many small creatures into lethal damage", "query": "otag:overrun or otag:trumpet-blast or (otag:anthem -t:creature)"},
+  {"name": "Count your creatures", "why": "Get stronger with each creature you control", "query": "otag:creature-count-matters -otag:sweeper"}
+]},
+{"slug": "plus-one-counters", "name": "+1/+1 counters", "aliases": ["counters", "p1p1-counters"], "about": "Grows creatures with +1/+1 counters and multiplies them.", "related": ["proliferate", "stompy", "tokens"],
+ "groups": [
+  {"name": "Counter payoffs", "why": "Reward creatures for having +1/+1 counters", "query": "otag:p1-p1-counters-matter"},
+  {"name": "Counter doublers", "why": "Add extra counters or double what is there", "query": "otag:counter-doubler or otag:counter-increaser"},
+  {"name": "Counters for the whole team", "why": "Grow several creatures at once", "query": "otag:gives-p1-p1-counters-to-all"},
+  {"name": "Move and save counters", "why": "Keep counters when a creature leaves", "query": "otag:move-counters"},
+  {"name": "Proliferate", "why": "Add to every counter you already have", "query": "otag:repeatable-proliferate or otag:pseudo-proliferate"}
+]},
+{"slug": "artifacts", "name": "Artifacts", "aliases": ["artifacts-matter"], "about": "Fills the board with artifacts and gets value from how many there are.", "related": ["treasure", "vehicles", "equipment", "storm"],
+ "groups": [
+  {"name": "Artifact payoffs", "why": "Count artifacts or trigger when they enter", "query": "otag:artifactfall or otag:artifact-count-matters"},
+  {"name": "Cheaper artifacts", "why": "Cut costs so you can play several a turn", "query": "otag:cost-reducer-artifact or kw:affinity or kw:improvise"},
+  {"name": "Artifact token makers", "why": "Raise your artifact count without cards", "query": "otag:repeatable-artifact-tokens -otag:repeatable-treasures"},
+  {"name": "Find and recover artifacts", "why": "Search for key pieces or get them back", "query": "otag:tutor-artifact or otag:recursion-artifact"},
+  {"name": "Artifact sacrifice outlets", "why": "Turn spare artifacts into something useful", "query": "otag:sacrifice-outlet-artifact otag:repeatable-sacrifice-outlet"}
+]},
+{"slug": "treasure", "name": "Treasure", "aliases": ["treasures"], "about": "Makes Treasure tokens for mana and is rewarded for having or spending them.", "related": ["artifacts", "aristocrats", "ramp", "storm"],
+ "groups": [
+  {"name": "Treasure makers", "why": "Produce Treasure over and over", "query": "otag:repeatable-treasures"},
+  {"name": "Treasure payoffs", "why": "Improve or reward your Treasures", "query": "otag:synergy-treasure"},
+  {"name": "Artifact and token payoffs", "why": "Each Treasure is an artifact and a token", "query": "otag:artifactfall or otag:token-increaser"},
+  {"name": "Sacrifice payoffs", "why": "Trigger when you spend a Treasure", "query": "otag:sacrifice-matters"}
+]},
+{"slug": "aristocrats", "name": "Aristocrats", "aliases": ["sacrifice", "sacrifice-payoffs"], "about": "Sacrifices its own creatures and profits from each death.", "related": ["tokens", "reanimator", "treasure", "lifegain"],
+ "groups": [
+  {"name": "Sacrifice outlets", "why": "Repeatable ways to sacrifice creatures, many free", "query": "otag:repeatable-sacrifice-outlet otag:sacrifice-outlet-creature"},
+  {"name": "Death payoffs", "why": "Drain, draw or make mana when creatures die", "query": "(otag:death-trigger -otag:death-trigger-self) or otag:sacrifice-matters"},
+  {"name": "Creatures that come back", "why": "Can be sacrificed again and again", "query": "t:creature otag:recursion-self mv<=4"},
+  {"name": "Creatures worth several bodies", "why": "One card gives two or more to sacrifice", "query": "t:creature (otag:multiple-bodies or otag:splits-on-death or otag:leaves-body-behind)"}
+]},
+{"slug": "reanimator", "name": "Reanimator", "aliases": ["reanimate"], "about": "Puts big creatures in the graveyard, then returns them straight to the battlefield.", "related": ["self-mill", "cheat-into-play", "discard", "aristocrats"],
+ "groups": [
+  {"name": "Reanimation", "why": "Return creatures from graveyard to battlefield", "query": "otag:reanimate-creature -t:creature"},
+  {"name": "Mass reanimation", "why": "Bring back a whole graveyard at once", "query": "otag:mass-reanimation otag:reanimate-creature"},
+  {"name": "Put a creature in the graveyard", "why": "Search your library for the right target", "query": "otag:tutor-to-graveyard"},
+  {"name": "Draw and discard", "why": "Bin big creatures stuck in your hand", "query": "otag:loot otag:discard-outlet"},
+  {"name": "Big targets", "why": "Large creatures worth bringing back", "query": "mv>=7 t:creature (otag:titan-trigger or otag:evasion or pow>=7)"}
+]},
+{"slug": "self-mill", "name": "Self-mill", "aliases": ["graveyard", "graveyard-matters"], "about": "Fills its own graveyard and uses it as a second hand.", "related": ["reanimator", "landfall", "mill", "discard"],
+ "groups": [
+  {"name": "Fill your graveyard", "why": "Repeatedly mill or surveil your own library", "query": "otag:mill-self (otag:repeatable-surveil or otag:repeatable-mulch or otag:mulch or kw:mill)"},
+  {"name": "Graveyard payoffs", "why": "Grow or improve as the graveyard fills", "query": "otag:cards-in-graveyard-matter or otag:card-types-in-graveyard-matter"},
+  {"name": "Cast from the graveyard", "why": "Let you play other cards from there", "query": "otag:gives-castable-from-graveyard"},
+  {"name": "Get cards back every turn", "why": "Steady return of cards to hand", "query": "otag:repeatable-regrowth"},
+  {"name": "Leaving the graveyard", "why": "Trigger when cards move out of it", "query": "otag:leaving-graveyard-matters or otag:leaves-graveyard-trigger"}
+]},
+{"slug": "mill", "name": "Mill", "aliases": ["mill-opponents"], "about": "Empties opponents' libraries into their graveyards.", "related": ["self-mill", "theft", "wheels"],
+ "groups": [
+  {"name": "Mill opponents", "why": "Put opponents' cards into the graveyard", "query": "otag:mill-opponent -otag:mill-exile -otag:theft-cast"},
+  {"name": "Mill payoffs", "why": "Multiply milling or profit from it", "query": "otag:synergy-mill -otag:alternate-win-condition"},
+  {"name": "Mill everyone", "why": "Hit several libraries at once", "query": "otag:mill-each or o:\"each opponent mills\""},
+  {"name": "Use their graveyards", "why": "Take the best creatures you milled", "query": "otag:reanimate-from-opponent"},
+  {"name": "Exile graveyards", "why": "Stop opponents using what you milled", "query": "otag:sweeper-graveyard"}
+]},
+{"slug": "spellslinger", "name": "Spellslinger", "aliases": ["spells-matter", "instants-and-sorceries"], "about": "Casts many cheap instants and sorceries and is rewarded for each one.", "related": ["storm", "burn", "card-draw", "control"],
+ "groups": [
+  {"name": "Spell payoffs", "why": "Trigger on or improve instants and sorceries", "query": "otag:magecraft or otag:synergy-instant or otag:synergy-sorcery"},
+  {"name": "Cheaper spells", "why": "Cast more spells each turn", "query": "otag:cost-reducer-instant-sorcery or otag:cost-reducer-instant or otag:cost-reducer-sorcery"},
+  {"name": "Copy spells", "why": "Get a second use from a good spell", "query": "otag:copy-spell"},
+  {"name": "Spells that replace themselves", "why": "Keep casting without running out of cards", "query": "otag:cantrip (t:instant or t:sorcery)"},
+  {"name": "Reuse spells", "why": "Return or recast them from the graveyard", "query": "otag:regrowth-instant or otag:regrowth-sorcery or otag:demilich-effect"}
+]},
+{"slug": "storm", "name": "Storm", "aliases": ["spell-chains"], "about": "Chains many spells in one turn and ends with a card that counts them.", "related": ["spellslinger", "treasure", "artifacts", "burn"],
+ "groups": [
+  {"name": "Storm finishers", "why": "Copy themselves for each spell cast", "query": "kw:storm or otag:storm-like"},
+  {"name": "Count your spells", "why": "Reward a second, third or tenth spell", "query": "otag:storm-count-matters or otag:second-spell-matters"},
+  {"name": "Burst mana", "why": "Gives back more mana than it costs", "query": "otag:ritual or (otag:full-refund (t:instant or t:sorcery))"},
+  {"name": "Cheaper spells", "why": "Cuts the cost of every spell in the chain", "query": "otag:cost-reducer-instant-sorcery or otag:cost-reducer-instant or otag:cost-reducer-sorcery or otag:cost-reducer-artifact"},
+  {"name": "Recast from the graveyard", "why": "Gives the chain a second half", "query": "otag:gives-castable-from-graveyard"}
+]},
+{"slug": "lifegain", "name": "Lifegain", "aliases": ["life-gain"], "about": "Gains life often and turns each gain into damage, cards or bigger creatures.", "related": ["aristocrats", "pillow-fort", "plus-one-counters", "tokens"],
+ "groups": [
+  {"name": "Lifegain payoffs", "why": "Trigger whenever you gain life", "query": "otag:lifegain-matters"},
+  {"name": "Life when creatures enter", "why": "Many small gains, each one a trigger", "query": "otag:soul-warden-ability"},
+  {"name": "Drain", "why": "Gain life while opponents lose it", "query": "otag:drain-life otag:repeatable-lifegain"},
+  {"name": "Give creatures lifelink", "why": "Gain life from every attack", "query": "otag:gives-lifelink"},
+  {"name": "High life total matters", "why": "Get stronger or win at high life", "query": "otag:your-life-total-matters"}
+]},
+{"slug": "burn", "name": "Burn", "aliases": ["direct-damage"], "about": "Wins with direct damage instead of combat.", "related": ["group-slug", "spellslinger", "storm"],
+ "groups": [
+  {"name": "Repeat damage", "why": "Small hits on players that add up", "query": "otag:pinger otag:burn-player"},
+  {"name": "Damage multipliers", "why": "Add to, double or triple each hit", "query": "otag:damage-multiplier or otag:damage-increaser"},
+  {"name": "Burn spells", "why": "Damage that can go at a player", "query": "(t:instant or t:sorcery) otag:burn-player"},
+  {"name": "Burn payoffs", "why": "Reward you for dealing noncombat damage", "query": "otag:synergy-burn"}
+]},
+{"slug": "group-slug", "name": "Group slug", "aliases": ["punisher"], "about": "Keeps hurting the whole table a little at a time.", "related": ["burn", "wheels", "stax", "forced-combat"],
+ "groups": [
+  {"name": "Hurt everyone each turn", "why": "Repeat damage or life loss to several players", "query": "otag:group-slug (otag:pinger or otag:repeatable-lifegain otag:drain-life)"},
+  {"name": "Damage to each player", "why": "Hits you too, so keep your life up", "query": "otag:burn-player-each"},
+  {"name": "Bad choices", "why": "Opponents pick which way they lose out", "query": "otag:punisher"},
+  {"name": "Damage multipliers", "why": "Make small hits matter at 40 life", "query": "otag:damage-multiplier or otag:damage-increaser"},
+  {"name": "Reward opponents losing life", "why": "Trigger when opponents lose life", "query": "otag:opponent-life-loss-matters"}
+]},
+{"slug": "ramp", "name": "Ramp and big mana", "aliases": ["big-mana"], "about": "Gets far ahead on mana, then spends it on very large plays.", "related": ["stompy", "landfall", "cheat-into-play", "treasure"],
+ "groups": [
+  {"name": "Mana multipliers", "why": "Get more from each land or mana source", "query": "otag:mana-increaser"},
+  {"name": "Extra lands", "why": "Put more lands onto the battlefield", "query": "otag:land-ramp -otag:removal"},
+  {"name": "Mana creatures", "why": "Early creatures that tap for mana", "query": "otag:mana-dork"},
+  {"name": "Mana artifacts that add two or more", "why": "The biggest jumps in mana", "query": "otag:mana-rock otag:adds-multiple-mana"},
+  {"name": "Spells that use any amount", "why": "Cards with X that scale with your mana", "query": "o:\"X\" m:x (otag:draw or otag:burn-player or otag:sweeper or otag:tutor or otag:multiple-bodies)"}
+]},
+{"slug": "stompy", "name": "Stompy", "aliases": ["big-creatures", "power-matters"], "about": "Plays the biggest creatures at the table and gets paid for their power.", "related": ["ramp", "cheat-into-play", "plus-one-counters", "extra-combats"],
+ "groups": [
+  {"name": "Big creature payoffs", "why": "Turn on with power 4 or greater", "query": "otag:ferocious or otag:power-matters-total"},
+  {"name": "Scale with power", "why": "Cards, mana or damage equal to power", "query": "otag:scales-with-power -otag:removal-creature -otag:tax"},
+  {"name": "Huge creatures", "why": "The bodies the deck is built around", "query": "t:creature pow>=7"},
+  {"name": "Trample and doubled power", "why": "Get the damage past small blockers", "query": "otag:power-doubler or otag:overrun"}
+]},
+{"slug": "voltron", "name": "Voltron", "aliases": ["commander-damage"], "about": "Builds up one creature, usually the commander, to win with commander damage.", "related": ["equipment", "auras", "extra-combats"],
+ "groups": [
+  {"name": "Equipment and Aura payoffs", "why": "Reward loading up one creature", "query": "otag:synergy-equipment or otag:synergy-aura"},
+  {"name": "Big boosts", "why": "Large power increases from one card", "query": "(t:equipment or t:aura) (otag:enlarge or otag:gives-double-strike or otag:cranial-plating or otag:ethereal-armor)"},
+  {"name": "Get past blockers", "why": "Make one creature hard or impossible to block", "query": "otag:gives-unblockable or otag:gives-stalking or otag:gives-daunt"},
+  {"name": "Protect your creature", "why": "Keep the one that matters alive", "query": "(t:equipment or t:aura) (otag:gives-hexproof or otag:gives-shroud or otag:gives-indestructible or otag:gives-ward or otag:gives-protection)"},
+  {"name": "Attacking alone", "why": "Bonuses for sending just one creature", "query": "otag:synergy-solo-attack or otag:exalted"}
+]},
+{"slug": "equipment", "name": "Equipment", "aliases": ["equipments"], "about": "Fills the board with Equipment and moves it cheaply between creatures.", "related": ["voltron", "artifacts", "auras"],
+ "groups": [
+  {"name": "Equipment payoffs", "why": "Reward you for playing or using Equipment", "query": "otag:synergy-equipment"},
+  {"name": "Free or cheap equipping", "why": "Skip or cut the equip cost", "query": "otag:quick-equip or otag:cost-reducer-equip-ability"},
+  {"name": "Find Equipment", "why": "Search for the piece you need", "query": "otag:tutor-artifact-equipment"},
+  {"name": "Equipment that brings a creature", "why": "Always has something to hold it", "query": "otag:living-weapon"},
+  {"name": "Evasion and protection", "why": "Equipment that gets hits in safely", "query": "t:equipment (otag:gives-evasion or otag:protects-creature)"}
+]},
+{"slug": "auras", "name": "Auras", "aliases": ["enchant-creatures"], "about": "Stacks Auras on a few creatures and draws cards along the way.", "related": ["voltron", "enchantress", "equipment"],
+ "groups": [
+  {"name": "Aura payoffs", "why": "Reward you for playing or attaching Auras", "query": "otag:synergy-aura"},
+  {"name": "Grow with each Aura", "why": "Bigger for every Aura or enchantment", "query": "otag:ethereal-armor or otag:uril-ability"},
+  {"name": "Auras that protect or evade", "why": "Keep the creature safe and connecting", "query": "t:aura (otag:gives-evasion or otag:protects-creature)"},
+  {"name": "Auras that come back", "why": "Limit the loss when the creature dies", "query": "otag:bounceable-aura or otag:transferrable-aura or otag:perpetual-aura"},
+  {"name": "Find and recover Auras", "why": "Get more Auras or return lost ones", "query": "otag:tutor-enchantment-aura or otag:reanimate-aura or otag:regrowth-aura or otag:cost-reducer-aura"}
+]},
+{"slug": "landfall", "name": "Landfall and lands matter", "aliases": ["lands-matter", "lands"], "about": "Plays extra lands each turn and gets a reward for every one.", "related": ["ramp", "self-mill", "tokens"],
+ "groups": [
+  {"name": "Landfall payoffs", "why": "Trigger whenever a land enters", "query": "otag:landfall"},
+  {"name": "Extra land drops", "why": "Play or put out more than one land a turn", "query": "otag:extra-land"},
+  {"name": "Lands from the graveyard", "why": "Replay lands, especially ones you sacrifice", "query": "otag:recursion-land or otag:crucible-of-worlds"},
+  {"name": "Lands that fetch lands", "why": "Two lands entering from one card", "query": "otag:fetchland"},
+  {"name": "Count your lands", "why": "Scale with how many lands you have", "query": "otag:land-count-matters"}
+]},
+{"slug": "enchantress", "name": "Enchantress", "aliases": ["enchantments"], "about": "Plays enchantment after enchantment, drawing cards as it goes.", "related": ["auras", "pillow-fort", "card-draw"],
+ "groups": [
+  {"name": "Enchantment triggers", "why": "Draw or trigger when you play enchantments", "query": "otag:enchantment-engine or otag:enchantmentfall"},
+  {"name": "Enchantment payoffs", "why": "Care about having enchantments", "query": "otag:synergy-enchantment"},
+  {"name": "Cheaper, found or recovered", "why": "Keep the supply of enchantments going", "query": "otag:cost-reducer-enchantment or otag:tutor-enchantment or otag:recursion-enchantment"},
+  {"name": "Enchantment token makers", "why": "Extra enchantments without extra cards", "query": "otag:repeatable-enchantment-tokens"},
+  {"name": "Slow opponents down", "why": "Enchantments that buy time to set up", "query": "t:enchantment (otag:pillowfort or otag:tax-attack or otag:cost-increaser or otag:prevent-attack)"}
+]},
+{"slug": "blink", "name": "Blink", "aliases": ["flicker"], "about": "Exiles its own permanents and returns them to reuse their enter abilities.", "related": ["clones", "cheat-into-play", "aristocrats"],
+ "groups": [
+  {"name": "Blink effects", "why": "Exile and return your own permanents", "query": "otag:flicker"},
+  {"name": "Trigger doublers", "why": "Get each enter ability twice", "query": "otag:trigger-doubler"},
+  {"name": "Cheap creatures to blink", "why": "Draw, remove or search when they enter", "query": "t:creature mv<=5 (otag:draw or otag:removal or otag:tutor) o:\"when ~ enters\""},
+  {"name": "Return creatures to hand", "why": "A slower way to reuse enter abilities", "query": "otag:rescue-creature -otag:sweeper"},
+  {"name": "Creatures entering", "why": "Trigger on each creature that enters", "query": "otag:creaturefall -otag:typal"}
+]},
+{"slug": "discard", "name": "Discard", "aliases": ["hand-attack"], "about": "Strips cards from opponents and makes empty hands hurt.", "related": ["wheels", "reanimator", "group-slug"],
+ "groups": [
+  {"name": "Make opponents discard", "why": "Repeat or table-wide discard", "query": "otag:discard -otag:wheel (otag:repeated-effect or otag:per-player or otag:discard-symmetrical or otag:specter-ability or o:\"each opponent discards\" or o:\"each player discards\")"},
+  {"name": "Opponent discard payoffs", "why": "Trigger when opponents discard", "query": "otag:opponent-discard-matters"},
+  {"name": "Punish empty hands", "why": "Hurt opponents who have few cards", "query": "otag:hate-empty-hand or otag:rack-effect"},
+  {"name": "Discard your own cards", "why": "Gain from the cards you lose too", "query": "otag:self-discard-matters"}
+]},
+{"slug": "wheels", "name": "Wheels", "aliases": ["wheel"], "about": "Makes everyone swap hands for new ones, and punishes the drawing and discarding.", "related": ["discard", "card-draw", "group-slug", "mill"],
+ "groups": [
+  {"name": "Wheels", "why": "Discard a hand and draw a new one", "query": "otag:wheel or otag:miniwheel"},
+  {"name": "Punish opponents drawing", "why": "Hurt or limit opponents who draw", "query": "otag:draw-hate"},
+  {"name": "Discard payoffs", "why": "Trigger on the cards thrown away", "query": "otag:discard-matters"},
+  {"name": "Reward your own draws", "why": "Trigger on each card you draw", "query": "otag:draw-matters -otag:second-draw-matters"}
+]},
+{"slug": "card-draw", "name": "Card draw matters", "aliases": ["draw-matters"], "about": "Draws extra cards every turn and turns each draw into something more.", "related": ["wheels", "spellslinger", "group-hug", "enchantress"],
+ "groups": [
+  {"name": "Draw payoffs", "why": "Trigger whenever you draw", "query": "otag:draw-matters"},
+  {"name": "Big hand payoffs", "why": "Reward you for holding many cards", "query": "otag:hand-size-matters -otag:hellbent -otag:hate-full-hand -otag:hate-empty-hand"},
+  {"name": "No hand limit", "why": "Keep everything you draw", "query": "otag:hand-size-increase"},
+  {"name": "Draw a lot at once", "why": "Refill from one card", "query": "otag:burst-draw"}
+]},
+{"slug": "stax", "name": "Stax and tax", "aliases": ["tax", "prison"], "about": "Slows everyone with extra costs and limits it is built to work around.", "related": ["pillow-fort", "control", "group-slug"],
+ "groups": [
+  {"name": "Make spells cost more", "why": "Tax what opponents cast", "query": "otag:cost-increaser or otag:cast-tax"},
+  {"name": "Limit what can be cast", "why": "Restrict how many or which spells", "query": "otag:prevent-cast or otag:rule-of-law or otag:casting-restriction"},
+  {"name": "Keep things tapped", "why": "Permanents enter tapped or stay tapped", "query": "otag:stasis or otag:skip-untap-step or otag:kismet-effect or otag:lockdown-land or otag:lockdown-permanent"},
+  {"name": "Shut off abilities", "why": "Stop activated abilities", "query": "otag:prevent-activation or otag:null-rod"},
+  {"name": "Small disruptive creatures", "why": "Cheap creatures with a rule attached", "query": "otag:hatebear"}
+]},
+{"slug": "pillow-fort", "name": "Pillow fort", "aliases": ["pillowfort"], "about": "Makes attacking it costly or pointless while it builds toward a win.", "related": ["stax", "enchantress", "group-hug", "lifegain", "forced-combat"],
+ "groups": [
+  {"name": "Tax and limit attackers", "why": "Opponents pay or look elsewhere", "query": "otag:pillowfort or otag:tax-attack"},
+  {"name": "Stop attacks", "why": "Creatures cannot attack you", "query": "otag:prevent-attack"},
+  {"name": "Prevent damage to you", "why": "Blank an attack that gets through", "query": "otag:fog or otag:damage-prevention-you"},
+  {"name": "Turn attacks back", "why": "Punish whoever swings at you", "query": "otag:spite-damage or (otag:aikido (otag:hate-attacker or otag:damage-prevention or otag:attacking-matters or otag:fog))"}
+]},
+{"slug": "group-hug", "name": "Group hug", "aliases": ["politics"], "about": "Gives the whole table cards and mana, and uses the goodwill.", "related": ["pillow-fort", "card-draw", "forced-combat"],
+ "groups": [
+  {"name": "Cards for the table", "why": "Repeated draw for other players", "query": "otag:group-hug (otag:repeatable-pure-draw or otag:draw-engine)"},
+  {"name": "Mana and lands for others", "why": "Speed up the whole table", "query": "otag:group-hug otag:ramp"},
+  {"name": "Gifts for some players", "why": "Choose who you help", "query": "otag:selective-group-hug -otag:removal -otag:counterspell-tuck -o:\"counter target\""},
+  {"name": "Votes and choices", "why": "Let the table decide, often in your favor", "query": "otag:voting or otag:divvy"},
+  {"name": "Profit when others draw", "why": "Gives the gifts a payoff for you", "query": "otag:draw-hate"}
+]},
+{"slug": "forced-combat", "name": "Forced combat", "aliases": ["goad"], "about": "Makes opponents attack each other instead of you.", "related": ["pillow-fort", "group-hug", "group-slug"],
+ "groups": [
+  {"name": "Goad and forced attacks", "why": "Creatures must attack, usually not you", "query": "otag:force-attacker"},
+  {"name": "Any attacker counts", "why": "Reward attacks by other players too", "query": "otag:attacking-matters-any or otag:attacking-opponents-matters or otag:synergy-goad"},
+  {"name": "Stay out of it", "why": "Keep attackers pointed at someone else", "query": "otag:pillowfort"}
+]},
+{"slug": "control", "name": "Control", "aliases": ["counterspells"], "about": "Answers the biggest threats, then wins late with more cards than anyone.", "related": ["stax", "spellslinger", "superfriends", "extra-turns"],
+ "groups": [
+  {"name": "Counter spells", "why": "Stop a spell before it happens", "query": "otag:counterspell"},
+  {"name": "Board wipes", "why": "Clear the table when you are behind", "query": "otag:sweeper otag:removal-creature"},
+  {"name": "One-sided wipes", "why": "Clear opponents and keep your own board", "query": "otag:sweeper-one-sided otag:removal-creature"},
+  {"name": "Draw several cards at instant speed", "why": "Refill on an opponent's turn", "query": "t:instant otag:pure-draw -otag:cantrip"},
+  {"name": "Removal you can repeat", "why": "One card that answers many", "query": "otag:repeatable-removal otag:removal-destroy"}
+]},
+{"slug": "infect", "name": "Infect and poison", "aliases": ["poison", "toxic"], "about": "Gives opponents ten poison counters instead of taking their life total.", "related": ["proliferate", "voltron"],
+ "groups": [
+  {"name": "Poison sources", "why": "Creatures and cards that give poison", "query": "otag:poisonous or otag:poison-opponents"},
+  {"name": "Poison payoffs", "why": "Get better once opponents are poisoned", "query": "otag:synergy-poison or otag:synergy-toxic"},
+  {"name": "Give infect or toxic", "why": "Turn any creature into a poison threat", "query": "otag:gives-infect or otag:gives-toxic or otag:gains-infect or otag:gives-poisonous"},
+  {"name": "Proliferate", "why": "Finish opponents who have any poison", "query": "kw:proliferate"},
+  {"name": "Get past blockers", "why": "Every hit that lands counts", "query": "otag:gives-unblockable"}
+]},
+{"slug": "proliferate", "name": "Proliferate", "aliases": ["counters-of-all-kinds"], "about": "Spreads different counters around and adds to all of them at once.", "related": ["plus-one-counters", "superfriends", "infect", "energy"],
+ "groups": [
+  {"name": "Proliferate", "why": "Add one of each counter already there", "query": "kw:proliferate"},
+  {"name": "Counter doublers", "why": "Get extra counters of many kinds", "query": "(otag:counter-doubler or otag:counter-increaser) -otag:p1-p1-counters-matter"},
+  {"name": "Charge counter cards", "why": "Artifacts that grow with every counter", "query": "otag:charge-counters-matter"},
+  {"name": "Move counters", "why": "Put counters where they do most", "query": "otag:move-counters or otag:share-counters"},
+  {"name": "Planeswalkers", "why": "Gain loyalty each time you proliferate", "query": "t:planeswalker"}
+]},
+{"slug": "superfriends", "name": "Superfriends", "aliases": ["planeswalkers"], "about": "Plays many planeswalkers and protects them while their abilities add up.", "related": ["proliferate", "control", "pillow-fort"],
+ "groups": [
+  {"name": "Planeswalkers", "why": "About a quarter of the deck", "query": "t:planeswalker"},
+  {"name": "Planeswalker payoffs", "why": "Extra activations, loyalty and bonuses", "query": "otag:synergy-planeswalker -t:planeswalker"},
+  {"name": "Protect planeswalkers", "why": "Keep attackers off them", "query": "otag:protects-planeswalker"},
+  {"name": "Add loyalty faster", "why": "Proliferate and counter doublers", "query": "kw:proliferate or ((otag:counter-doubler or otag:counter-increaser) -otag:p1-p1-counters-matter)"},
+  {"name": "Find and recover them", "why": "Search for planeswalkers or reuse them", "query": "otag:tutor-planeswalker or otag:recursion-planeswalker"}
+]},
+{"slug": "theft", "name": "Theft", "aliases": ["steal"], "about": "Wins with opponents' own cards.", "related": ["clones", "aristocrats", "mill"],
+ "groups": [
+  {"name": "Steal creatures", "why": "Take control of the best creature around", "query": "otag:theft-creature"},
+  {"name": "Cast opponents' cards", "why": "Play spells from their library or hand", "query": "otag:theft-cast"},
+  {"name": "Borrow for a turn", "why": "Take it, attack, then sacrifice it", "query": "otag:threaten"},
+  {"name": "Theft payoffs", "why": "Reward using cards you do not own", "query": "otag:synergy-theft"},
+  {"name": "Free sacrifice outlets", "why": "Keep borrowed creatures from going back", "query": "otag:free-sacrifice-outlet otag:sacrifice-outlet-creature"}
+]},
+{"slug": "clones", "name": "Clones and copies", "aliases": ["copy"], "about": "Copies the best permanents on the table, including its own.", "related": ["blink", "theft", "tokens"],
+ "groups": [
+  {"name": "Clones", "why": "Enter as a copy of something else", "query": "otag:clone"},
+  {"name": "Copy creatures", "why": "Make copies, often as tokens", "query": "otag:copy-creature"},
+  {"name": "Several copies at once", "why": "One card, more than one copy", "query": "otag:copy-token or otag:multi-copy"},
+  {"name": "Copy other permanents", "why": "Artifacts, enchantments, lands and more", "query": "otag:copy-artifact or otag:copy-enchantment or otag:copy-land or otag:copy-planeswalker"},
+  {"name": "Trigger doublers", "why": "Each copy entering counts twice", "query": "otag:trigger-doubler or otag:mirror-gallery"}
+]},
+{"slug": "extra-combats", "name": "Extra combats", "aliases": ["attack-triggers"], "about": "Attacks more than once a turn and repeats its attack triggers.", "related": ["voltron", "tokens", "stompy", "extra-turns"],
+ "groups": [
+  {"name": "Extra combat phases", "why": "Attack again in the same turn", "query": "otag:extra-combat-phase"},
+  {"name": "Mana from attacking", "why": "Pays for the next combat", "query": "otag:combat-ramp"},
+  {"name": "Untap your creatures", "why": "Attackers need to be ready again", "query": "otag:untapper-creature (t:instant or t:sorcery or otag:extra-untap)"},
+  {"name": "Cards from combat damage", "why": "Draw each time you connect", "query": "otag:curiosity"},
+  {"name": "Tokens from attacking", "why": "Each attack adds more creatures", "query": "otag:attack-trigger otag:attacking-matters otag:repeatable-creature-tokens"}
+]},
+{"slug": "extra-turns", "name": "Extra turns", "aliases": ["turns"], "about": "Takes several turns in a row to pull out of reach.", "related": ["control", "superfriends", "extra-combats"],
+ "groups": [
+  {"name": "Extra turns", "why": "Take another turn after this one", "query": "otag:extra-turn"},
+  {"name": "Reuse your spells", "why": "Return the spell and cast it again", "query": "otag:regrowth-instant or otag:regrowth-sorcery"},
+  {"name": "Copy the spell", "why": "Two turns from one card", "query": "otag:copy-sorcery"}
+]},
+{"slug": "topdeck", "name": "Top of library matters", "aliases": ["top-deck", "topdeck-matters"], "about": "Sets up the top of its library and plays or reveals cards from there.", "related": ["cast-from-exile", "cheat-into-play", "card-draw"],
+ "groups": [
+  {"name": "Play from the top", "why": "Use the top card as part of your hand", "query": "otag:play-from-top or otag:precognition-engine or otag:future-sight-engine"},
+  {"name": "Top card payoffs", "why": "Reward the right card being on top", "query": "otag:top-matters or otag:synergy-library-cast or kw:miracle"},
+  {"name": "Set up the top", "why": "Choose what you will see next", "query": "otag:brainstorm or otag:restock-to-top or otag:tutor-to-top or otag:soothsaying"},
+  {"name": "Free plays from the library", "why": "Put the top cards straight into play", "query": "otag:sneak-from-library -otag:sneak-land"}
+]},
+{"slug": "cheat-into-play", "name": "Cheat into play", "aliases": ["sneak-attack"], "about": "Puts huge creatures onto the battlefield without paying their cost.", "related": ["reanimator", "stompy", "topdeck", "ramp"],
+ "groups": [
+  {"name": "From your hand", "why": "Drop a creature for much less mana", "query": "otag:sneak-creature"},
+  {"name": "From your library", "why": "Find a creature and put it into play", "query": "(otag:sneak-from-library -otag:sneak-land) or otag:tutor-to-battlefield otag:tutor-creature"},
+  {"name": "Reveal until you hit", "why": "Dig for the first big creature", "query": "otag:consult-onto-battlefield or otag:polymorph"},
+  {"name": "Huge creatures", "why": "Too expensive to cast normally", "query": "t:creature mv>=8"}
+]},
+{"slug": "energy", "name": "Energy", "aliases": ["energy-counters"], "about": "Collects energy counters and spends them on its own cards.", "related": ["proliferate", "artifacts", "vehicles"],
+ "groups": [
+  {"name": "Energy makers", "why": "Almost all of them also use energy", "query": "otag:energy-generator"},
+  {"name": "Ways to spend energy", "why": "Turn stored energy into an effect", "query": "otag:counter-fuel-energy"},
+  {"name": "More energy each time", "why": "Increase, double or proliferate it", "query": "otag:energy-increaser or otag:synergy-energy or otag:repeatable-proliferate"}
+]},
+{"slug": "vehicles", "name": "Vehicles", "aliases": ["crew"], "about": "Attacks with Vehicles and uses small creatures to crew them.", "related": ["artifacts", "equipment", "energy"],
+ "groups": [
+  {"name": "Vehicles", "why": "The attackers the deck is built around", "query": "t:vehicle"},
+  {"name": "Vehicle payoffs", "why": "Pilots and cards that improve Vehicles", "query": "otag:synergy-vehicle -t:vehicle"},
+  {"name": "Skip crewing", "why": "Turn Vehicles on without enough crew", "query": "otag:bring-your-own-crew or otag:alternative-crewing or otag:animate-vehicle or otag:crewless-vehicle"},
+  {"name": "Recover artifacts", "why": "Bring back destroyed Vehicles", "query": "otag:recursion-artifact"}
+]},
+{"slug": "cast-from-exile", "name": "Cast from exile", "aliases": ["impulse-draw", "exile-matters"], "about": "Exiles cards to play them this turn, and is rewarded for casting from exile.", "related": ["topdeck", "spellslinger", "theft", "treasure"],
+ "groups": [
+  {"name": "Exile payoffs", "why": "Trigger when you cast from exile", "query": "otag:synergy-exile-cast"},
+  {"name": "Play the cards you exile", "why": "Exile off the top and play them soon", "query": "otag:impulsive-draw"},
+  {"name": "Cards that cast from exile", "why": "Built-in second cast, such as foretell", "query": "otag:castable-from-exile (kw:foretell or kw:plot or kw:suspend or kw:warp or kw:rebound or t:adventure)"},
+  {"name": "Cascade", "why": "Casts a free spell from exile", "query": "kw:cascade or otag:gives-cascade"}
+]},
+{"slug": "typal", "name": "Typal", "aliases": ["tribal", "creature-types"], "about": "Builds around one creature type; these cards work with any type you choose.", "related": ["tokens", "clones", "stompy"],
+ "groups": [
+  {"name": "Choose a creature type", "why": "Support for whichever type you play", "query": "otag:typal-choose"},
+  {"name": "Shared types", "why": "Count or reward matching creatures", "query": "otag:typal-share"},
+  {"name": "Every creature type", "why": "Fit into any typal deck", "query": "kw:changeling or otag:gives-changeling"},
+  {"name": "Creature cost cutters", "why": "Play more creatures each turn", "query": "otag:cost-reducer-creature -otag:affinity-for-creature-type"}
+]}
+]
