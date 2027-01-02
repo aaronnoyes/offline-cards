@@ -26,8 +26,8 @@ Sideboard
 1 Lightning Bolt
 3 Not A Real Card`);
   assert.deepEqual(unknown, ['3 Not A Real Card']);
-  assert.deepEqual(cards.map(e => `${e.q} ${e.n}`), ['5 Lightning Bolt', '2 Sol Ring', "1 Lim-Dûl's Vault",
-    '1 Delver of Secrets // Insectile Aberration', '1 Fire // Ice', '1 Counterspell', '1 +2 Mace']);
+  assert.deepEqual(cards.map(e => `${e.q} ${e.n}${e.s ? ' @' + e.s : ''}`), ['4 Lightning Bolt', '2 Sol Ring', "1 Lim-Dûl's Vault",
+    '1 Delver of Secrets // Insectile Aberration', '1 Fire // Ice', '1 Counterspell', '1 +2 Mace', '1 Lightning Bolt @Sideboard']);
 });
 test('every normal card survives a round trip through text', () => {
   const a = make(), real = data.cards.filter(c => !c.x);
@@ -76,4 +76,39 @@ test('importing a plain decklist or the wrong file', () => {
   const a = make();
   assert.deepEqual(a.importText('Deck\n4 Lightning Bolt (CLB) 187\n2 Blorp', 'My deck'), { added: ['My deck'], same: [], empty: false, unknown: ['2 Blorp'] });
   assert.ok(a.importText('<html>nope</html>', 'x').empty); assert.equal(a.all().length, 1);
+});
+
+test('cards sort into sections by type, and into your own', () => {
+  const a = make(), l = a.add('Deck');
+  for (const n of ['Sol Ring', 'Forest', 'Llanowar Elves', 'Lightning Bolt', 'Dryad Arbor', 'Solemn Simulacrum', 'Blood Artist']) a.change(l, card(n), 1);
+  assert.deepEqual(a.grouped(l).map(g => `${g.name} ${g.count}`), ['Creatures 3', 'Instants 1', 'Artifacts 1', 'Lands 2']);
+  a.addSection(l, 'Commander'); a.move(l, card('Blood Artist'), '', 'Commander');
+  const lands = a.addSection(l, 'lands'); a.editSection(l, lands, { target: 37 }); // takes in land cards by itself
+  assert.deepEqual(a.grouped(l).map(g => `${g.name} ${g.count}`), ['Commander 1', 'lands 2', 'Creatures 2', 'Instants 1', 'Artifacts 1']);
+  a.editSection(l, l.sections[0], { name: 'Leader' });
+  assert.equal(a.sectionOf(l, card('Blood Artist')), 'Leader');
+  a.removeSection(l, l.sections[0]);
+  assert.equal(a.sectionOf(l, card('Blood Artist')), '');
+});
+test('deck numbers leave out set-aside sections and lands', () => {
+  const a = make(), l = a.add('Deck'), bolt = card('Lightning Bolt');
+  a.change(l, bolt, 4); a.change(l, card('Forest'), 10); a.change(l, card('Solemn Simulacrum'), 1);
+  a.addSection(l, 'Sideboard'); a.change(l, bolt, 2, 'Sideboard');
+  const s = a.stats(l);
+  assert.deepEqual([s.total, s.aside, s.lands, s.spells, s.curve[1], s.curve[4], s.pips.R], [15, 2, 10, 5, 4, 1, 4]);
+  assert.equal(a.quantity(l, bolt), 6); assert.equal(a.quantity(l, bolt, 'Sideboard'), 2);
+  a.change(l, bolt, -1); assert.equal(a.quantity(l, bolt, ''), 4); // takes from the last place it was put
+});
+test('sections survive export and import', () => {
+  const a = make(), l = a.add('Deck');
+  a.change(l, card('Sol Ring'), 1); a.addSection(l, 'Commander'); a.change(l, card('Blood Artist'), 1, 'Commander');
+  a.editSection(l, a.addSection(l, 'Lands'), { target: 37 }); a.addSection(l, 'Maybeboard'); a.editSection(l, a.addSection(l, 'Sideboard'), { out: false });
+  const b = make(); b.importText(a.exportAll(), 'f');
+  assert.deepEqual(b.all()[0].sections, l.sections); assert.deepEqual(b.all()[0].cards, l.cards);
+  assert.deepEqual(b.importText(a.exportAll(), 'f').same, ['Deck']);
+});
+test('lists saved before sections existed still work', () => {
+  const store = memory(); store.setItem(L.KEY, JSON.stringify([{ id: 'x', name: 'Old', cards: [{ n: 'Sol Ring', k: 'zzz/1', q: 1 }] }]));
+  const a = make(store), l = a.get('x');
+  assert.equal(a.grouped(l)[0].name, 'Artifacts'); assert.equal(a.toText(l), '1 Sol Ring'); assert.equal(a.stats(l).total, 1);
 });

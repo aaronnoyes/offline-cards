@@ -21,7 +21,8 @@
     ['t:dragon order:mv', 'Sort from the search box'], ['t:treasure include:extras', 'Include tokens, emblems, planes'],
   ];
 
-  let data, results = [], shown = 0, current = null, pushed = false, closing = false, timer;
+  let data, results = [], items = [], shown = 0, // items: what the list shows: {c, s} for a card, {group} for a section heading
+    current = null, pushed = false, closing = false, timer;
   let page = null; // null: search results, 'all': every theme, or one theme's slug
   let lists, active = null, browsing = false, waiting = null; // waiting: card to add once a list is picked
   const byKey = new Map();
@@ -41,26 +42,27 @@
     .map(t => t[0] === '{' ? el('span', { className: 'sym', textContent: letters(t) }) : t);
   const statOf = f => f.p !== undefined ? `${f.p}/${f.q}` : f.y !== undefined ? `Loyalty ${f.y}` : f.d !== undefined ? `Defense ${f.d}` : '';
 
-  function row(c) {
+  function row(c, s) {
     const a = el('a', { href: '#' + stateParams(keyOf(c)) },
       el('span', { className: 'title' }, el('b', { textContent: c.n }), cost(c.faces.map(f => f.m).filter(Boolean).join(' // '))),
       el('span', { className: 'dim', textContent: c.t || c.faces.map(f => f.t).filter(Boolean).join(' // ') }),
       el('span', { className: 'dim pt', textContent: statOf(c.faces[0]).replace(/^(Loyalty|Defense) /, '') }));
-    return item(c, a);
+    return item(c, a, s);
   }
-  function tile(c) {
+  function tile(c, s) {
     const [first, ...others] = sides(c);
     return item(c, el('a', { href: '#' + stateParams(keyOf(c)) }, frame(c, first),
-      others.length ? el('span', { className: 'dim back', textContent: 'Back: ' + others[0][0].n }) : null));
+      others.length ? el('span', { className: 'dim back', textContent: 'Back: ' + others[0][0].n }) : null), s);
   }
-  function item(c, a) {
+  function item(c, a, s) {
     a.dataset.key = keyOf(c);
     if (c === current) a.setAttribute('aria-current', 'true');
-    return el('li', {}, a, stepper(c));
+    return el('li', {}, a, stepper(c, s), s === undefined ? null : sectionPicker(c, s));
   }
   function more() {
-    if (shown >= results.length) return;
-    $('list').append(...results.slice(shown, shown += PAGE).map($('view').value === 'cards' ? tile : row));
+    if (shown >= items.length) return;
+    const draw = $('view').value === 'cards' ? tile : row;
+    $('list').append(...items.slice(shown, shown += PAGE).map(i => i.group ? heading(i.group) : draw(i.c, i.s)));
   }
 
   function rules(text) {
@@ -100,14 +102,16 @@
 
   // ---- lists ----
   // "− 2 +" for a card in the active list; empty when no list is active.
-  function stepper(c) {
+  // With s, it changes only the copies in that section.
+  function stepper(c, s) {
     const box = el('div', { className: 'qty' });
     box.dataset.card = keyOf(c);
+    if (s !== undefined) box.dataset.section = s;
     fillStepper(box);
     return box;
   }
   function fillStepper(box) {
-    const c = byKey.get(box.dataset.card), q = active ? lists.quantity(active, c) : 0;
+    const c = byKey.get(box.dataset.card), q = active ? lists.quantity(active, c, box.dataset.section) : 0;
     const button = (by, text, label) => {
       const b = el('button', { type: 'button', textContent: text, onclick: () => step(c, by, box) });
       b.setAttribute('aria-label', label); b.dataset.by = by;
@@ -118,7 +122,7 @@
       : [button(-1, '−', `Remove one ${c.n}`), el('span', { textContent: q }), button(1, '+', `Add another ${c.n}`)]);
   }
   function step(c, by, box) {
-    lists.change(active, c, by);
+    lists.change(active, c, by, box.dataset.section);
     renderLists();
     (box.querySelector(`[data-by="${by}"]`) || box.querySelector('button')).focus();
   }
@@ -126,18 +130,104 @@
   function renderLists() {
     $('listbar').hidden = !active;
     if (active) {
-      const total = lists.total(active), unique = active.cards.length;
+      const { total, aside } = lists.stats(active), unique = lists.cards(active).length;
       $('list-name').textContent = active.name;
-      $('list-count').textContent = `${total} card${total === 1 ? '' : 's'}${total !== unique ? `, ${unique} different` : ''}${lists.saved ? '' : ' (this browser won’t save it: copy it out before closing)'}`;
+      $('list-count').textContent = `${total} card${total === 1 ? '' : 's'}${aside ? ` + ${aside} aside` : ''}${total + aside !== unique ? `, ${unique} different` : ''}${lists.saved ? '' : ' (this browser won’t save it: copy it out before closing)'}`;
       $('scope-all').setAttribute('aria-pressed', !browsing);
       $('scope-list').setAttribute('aria-pressed', browsing);
     }
     for (const box of document.querySelectorAll('.qty')) fillStepper(box);
+    renderDeck();
     const where = $('in-lists');
     if (where && current) {
       const names = lists.containing(current).map(l => l.name);
       where.textContent = names.length ? 'In: ' + names.join(', ') : '';
     }
+  }
+  // ---- sections ----
+  const tally = g => g.section?.target ? `${g.count} of ${g.section.target}` : String(g.count);
+  function heading(group) {
+    const li = el('li', { className: 'head' }, el('h3', { textContent: group.name }), el('span', { className: 'dim', textContent: tally(group) }));
+    li.dataset.group = group.name;
+    return li;
+  }
+  // Numbers for the whole deck, above its cards. Filters change what's listed, not these.
+  function renderDeck() {
+    const box = $('deck');
+    box.hidden = !browsing || !active.cards.length;
+    if (box.hidden) return;
+    const groups = lists.grouped(active), s = lists.stats(active), most = Math.max(1, ...s.curve);
+    for (const li of $('list').querySelectorAll('.head')) {
+      const g = groups.find(g => g.name === li.dataset.group);
+      li.lastChild.textContent = g ? tally(g) : '0';
+    }
+    const figure = (value, label) => el('div', {}, el('b', { textContent: value }), el('span', { className: 'dim', textContent: label }));
+    const bars = s.curve.map((n, i) => {
+      const label = i === 7 ? '7+' : String(i);
+      const bar = el('i'); bar.style.height = `${n / most * 100}%`;
+      const col = el('div', { className: 'col', title: `Mana value ${label}: ${n} card${n === 1 ? '' : 's'}` }, el('span', { className: 'plot' }, n ? el('span', { textContent: n }) : null, bar), el('span', { className: 'dim', textContent: label }));
+      return col;
+    });
+    const curve = el('div', { className: 'curve' }, ...bars);
+    curve.setAttribute('role', 'img');
+    curve.setAttribute('aria-label', 'Mana curve: ' + s.curve.map((n, i) => `${n} at ${i === 7 ? '7 or more' : i}`).join(', '));
+    const pips = Object.entries(s.pips).filter(([, n]) => n).map(([k, n]) => `${k} ${n}`).join('  ');
+    box.replaceChildren(
+      el('div', { className: 'figures' }, figure(s.total, 'cards'), figure(s.lands, 'lands'), figure(s.spells ? (s.value / s.spells).toFixed(2) : '–', 'average mana value'),
+        s.aside ? figure(s.aside, 'not counted') : null, pips ? figure(pips, 'mana symbols in costs') : null),
+      el('figure', {}, el('figcaption', { className: 'dim', textContent: 'Cards by mana value, without lands' }), curve),
+      el('div', { className: 'tags' }, ...groups.map(g => el('button', { type: 'button', textContent: `${g.name} ${tally(g)}`, className: g.section?.target && g.count < g.section.target ? 'short' : '', onclick: () => jumpTo(g.name) }))));
+  }
+  function jumpTo(name) {
+    if (!items.some(i => i.group?.name === name)) return;
+    const find = () => $('list').querySelector(`.head[data-group="${CSS.escape(name)}"]`);
+    while (!find()) more();
+    find().scrollIntoView({ block: 'start' });
+  }
+  function sectionPicker(c, s) {
+    const pick = el('select', { className: 'pick' }, el('option', { value: '', textContent: `By type: ${lists.typeSection(c)}` }),
+      ...(active.sections || []).map(o => el('option', { value: 'in:' + o.name, textContent: o.name })), el('option', { value: 'new', textContent: 'New section…' }));
+    pick.value = s ? 'in:' + s : '';
+    pick.setAttribute('aria-label', `Section for ${c.n}`);
+    pick.onchange = () => {
+      if (pick.value === 'new') { pick.value = s ? 'in:' + s : ''; openSections({ c, s }); return; }
+      lists.move(active, c, s, pick.value.replace(/^in:/, ''));
+      redraw();
+    };
+    return pick;
+  }
+  function redraw() { // after cards changed section: same place, new arrangement
+    const top = $('results').scrollTop, had = shown;
+    run();
+    while (shown < had && shown < items.length) more();
+    $('results').scrollTop = top;
+    renderCard(true);
+  }
+  let moving = null; // the card to put in the section about to be made
+  function openSections(card = null) {
+    moving = card;
+    fillSections();
+    $('section-new-name').value = '';
+    $('sections').showModal();
+    if (card) $('section-new-name').focus();
+  }
+  function fillSections() {
+    $('sections-hint').textContent = moving ? `Name a section for ${moving.c.n}.`
+      : 'Cards are sorted by type unless you put them in a section of your own. Name one after a type, like Lands, to give that type a target.';
+    const own = active.sections || [];
+    $('sections-own').replaceChildren(...own.map((s, i) => {
+      const act = change => () => { change(); fillSections(); redraw(); };
+      const button = (text, label, change, disabled) => { const b = el('button', { type: 'button', textContent: text, disabled, onclick: act(change) }); b.setAttribute('aria-label', `${label} ${s.name}`); return b; };
+      const name = el('input', { value: s.name, maxLength: 40, autocomplete: 'off' }); name.setAttribute('aria-label', 'Section name');
+      name.onchange = act(() => lists.editSection(active, s, { name: name.value }));
+      const target = el('input', { type: 'number', min: 0, max: 999, value: s.target || '', placeholder: '–', inputMode: 'numeric' });
+      target.onchange = act(() => lists.editSection(active, s, { target: +target.value }));
+      const counts = el('input', { type: 'checkbox', checked: !s.out });
+      counts.onchange = act(() => lists.editSection(active, s, { out: !counts.checked }));
+      return el('li', {}, name, button('↑', 'Move up', () => lists.shiftSection(active, s, -1), i === 0), button('↓', 'Move down', () => lists.shiftSection(active, s, 1), i === own.length - 1),
+        button('Remove', 'Remove', () => lists.removeSection(active, s)),
+        el('label', { className: 'check' }, 'Target', target), el('label', { className: 'check' }, counts, 'Counts toward the deck'));
+    }));
   }
   function useList(list, browse) {
     active = list;
@@ -203,14 +293,14 @@
       el('ul', {}, ...unknown.slice(0, 20).map(u => el('li', { textContent: u })), unknown.length > 20 ? el('li', { textContent: `and ${unknown.length - 20} more` }) : null)) : '');
   }
   function saveEditor() {
-    const { cards, unknown } = lists.fromText($('edit-text').value, active);
+    const { cards, unknown, sections } = lists.fromText($('edit-text').value, active);
     if (unknown.length && $('edit-save').textContent === 'Save') {
       $('edit-message').replaceChildren(`${unknown.length} line${unknown.length === 1 ? ' doesn’t' : 's don’t'} match a card. Fix the spelling, or save without:`,
         el('ul', {}, ...unknown.slice(0, 20).map(u => el('li', { textContent: u })), unknown.length > 20 ? el('li', { textContent: `and ${unknown.length - 20} more` }) : null));
       $('edit-save').textContent = 'Save without these';
       return;
     }
-    lists.replace(active, $('edit-name').value, cards);
+    lists.replace(active, $('edit-name').value, { cards, sections });
     $('editor').close();
     run(); renderCard();
   }
@@ -222,6 +312,15 @@
     $('scope-list').onclick = () => { browsing = true; changed(); };
     $('list-done').onclick = () => useList(null, false);
     $('list-edit').onclick = openEditor;
+    $('list-sections').onclick = () => openSections();
+    $('section-new').onsubmit = e => {
+      e.preventDefault();
+      const s = lists.addSection(active, $('section-new-name').value);
+      $('section-new-name').value = '';
+      if (!s) return;
+      if (moving) { lists.move(active, moving.c, moving.s, s.name); moving = null; $('sections').close(); }
+      fillSections(); redraw();
+    };
     $('edit-save').onclick = saveEditor;
     $('edit-text').oninput = resetEditor;
     $('edit-copy').onclick = async () => {
@@ -326,8 +425,8 @@
       top.length > 6 ? el('button', { type: 'button', textContent: `Show all ${top.length.toLocaleString()}`, onclick: () => searchFor(`similar:"${c.n.replace(/"/g, '\\"')}"`) }) : null);
   }
 
-  function renderCard() {
-    const box = $('card'), c = current;
+  function renderCard(keepPlace = false) {
+    const box = $('card'), c = current, top = box.scrollTop;
     document.body.classList.toggle('viewing', !!c);
     document.title = c ? c.n + ' · Offline card browser' : 'Offline card browser';
     for (const a of $('list').querySelectorAll('[aria-current]')) a.removeAttribute('aria-current');
@@ -347,10 +446,10 @@
     const legal = el('ul', { className: 'legal' }, ...data.formats.map((f, i) =>
       el('li', { className: c.l[i] }, el('span', { textContent: formatName(f) }), el('span', { textContent: LEGAL[c.l[i]] }))));
     const adder = el('div', { className: 'adder' }, active ? stepper(c) : el('button', { type: 'button', textContent: 'Add to a list', onclick: () => openLists(c) }),
-      active ? el('span', { textContent: active.name }) : null, el('span', { className: 'dim', id: 'in-lists' }));
+      active ? el('span', { textContent: active.name }) : null, active && lists.quantity(active, c) ? sectionPicker(c, lists.sectionOf(active, c)) : null, el('span', { className: 'dim', id: 'in-lists' }));
     box.replaceChildren(...[close, faces, adder, similarSection(c), themeSection(c), tagSection(c), facts, el('h3', { textContent: 'Legality' }), legal,
       el('a', { className: 'out', href: `https://scryfall.com/card/${c.s}/${encodeURIComponent(c.N)}`, target: '_blank', rel: 'noopener', textContent: 'Open on Scryfall (needs internet)' })].filter(Boolean));
-    box.scrollTop = 0;
+    box.scrollTop = keepPlace ? top : 0;
     renderLists();
   }
 
@@ -399,6 +498,13 @@
       within: browsing ? lists.cards(active) : null,
     });
     results = r.cards; shown = 0;
+    if (browsing) { // in sections, each in the chosen sort order
+      const rank = new Map(results.map((c, i) => [c, i])), narrowed = $('q').value.trim() || filterQuery();
+      items = lists.grouped(active).flatMap(group => {
+        const cards = group.entries.filter(e => rank.has(e.card)).sort((a, b) => rank.get(a.card) - rank.get(b.card));
+        return cards.length || !narrowed ? [{ group }, ...cards.map(e => ({ c: e.card, s: e.s }))] : [];
+      });
+    } else items = results.map(c => ({ c }));
     $('results').hidden = !!page;
     $('themes').hidden = !page;
     if (page) { renderThemes(); $('themes').scrollTop = 0; }
@@ -513,7 +619,10 @@
       else if (e.key === 'Escape' && current && !typing) closeCard();
       else if ((e.key === ahead || e.key === back) && document.activeElement.closest('#list')) {
         const li = document.activeElement.closest('li');
-        const next = (e.key === ahead ? li.nextElementSibling : li.previousElementSibling)?.firstChild;
+        const beside = n => e.key === ahead ? n.nextElementSibling : n.previousElementSibling;
+        let to = beside(li);
+        while (to?.classList.contains('head')) to = beside(to);
+        const next = to?.firstChild;
         if (next) { e.preventDefault(); next.focus(); if (current) openCard(byKey.get(next.dataset.key)); }
       }
     });

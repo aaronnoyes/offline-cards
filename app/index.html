@@ -69,6 +69,7 @@
     <span class="switch" role="group" aria-label="Cards to show">
       <button type="button" id="scope-all">All cards</button><button type="button" id="scope-list">This list</button>
     </span>
+    <button type="button" id="list-sections">Sections</button>
     <button type="button" id="list-edit">Edit list</button>
     <button type="button" id="list-done">Done</button>
   </div>
@@ -77,6 +78,7 @@
   <section id="results" aria-label="Results">
     <div id="status" role="status">Loading cards…</div>
     <ul id="warnings"></ul>
+    <div id="deck" hidden></div>
     <ol id="list"></ol>
     <div id="sentinel"></div>
   </section>
@@ -116,10 +118,19 @@
   <div id="lists-message" role="status"></div>
   <p class="dim">Lists are saved only on this device. Export them for a backup, or to import them somewhere else. Any decklist text file works too.</p>
 </dialog>
+<dialog id="sections" aria-labelledby="sections-title">
+  <form method="dialog"><h2 id="sections-title">Sections</h2><button>Close</button></form>
+  <p class="dim" id="sections-hint"></p>
+  <ol id="sections-own"></ol>
+  <form id="section-new">
+    <input id="section-new-name" aria-label="New section name" placeholder="New section, like Commander or Ramp" autocomplete="off" maxlength="40">
+    <button>Add section</button>
+  </form>
+</dialog>
 <dialog id="editor" aria-labelledby="editor-title">
   <form method="dialog"><h2 id="editor-title">Edit list</h2><button>Cancel</button></form>
   <label>Name <input id="edit-name" autocomplete="off" maxlength="80"></label>
-  <label><span>Cards, one per line, like <code>4 Lightning Bolt</code></span>
+  <label><span>Cards, one per line, like <code>4 Lightning Bolt</code>. Start a section with a line like <code>## Ramp</code>.</span>
     <textarea id="edit-text" rows="14" spellcheck="false" autocapitalize="none"></textarea></label>
   <div id="edit-message" role="status"></div>
   <div class="actions">
