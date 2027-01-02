@@ -378,7 +378,7 @@
     const show = q => { page = null; $('q').value = narrow(q); run(); saveState(true); pushed = false; };
     const fit = cards.filter(c => data.themer.fits(theme, c));
     const popular = list => list.map(c => [data.themer.popularity(c), c]).sort((a, b) => b[0] - a[0] || a[1].index - b[1].index).map(p => p[1]);
-    box.replaceChildren(button('← All themes', () => openPage('all')), el('h2', { textContent: theme.name }), el('p', { textContent: theme.about }),
+    box.replaceChildren(button('← All themes', () => { const there = places.get('all'); openPage('all'); returnTo(there); }), el('h2', { textContent: theme.name }), el('p', { textContent: theme.about }),
       fit.length ? button(`Show all ${plural(fit.length)}, best fits first`, () => show('theme:' + theme.slug), 'primary')
         : el('p', { className: 'dim', textContent: 'No cards match with these filters.' }),
       narrowed ? el('p', { className: 'dim', textContent: 'Narrowed by your search and filters.' }) : '',
@@ -468,7 +468,8 @@
     return p;
   }
   function saveState(push) {
-    try { history[push ? 'pushState' : 'replaceState'](null, '', '#' + stateParams(current && keyOf(current))); return true; }
+    const id = push ? freshId() : entry;
+    try { history[push ? 'pushState' : 'replaceState']({ id }, '', '#' + stateParams(current && keyOf(current))); entry = id; return true; }
     catch { return false; } // some embedded viewers forbid history changes; the app works without it
   }
   function loadState() {
@@ -494,7 +495,32 @@
     if ($('format').value) out.push('f:' + $('format').value);
     return out.join(' ');
   }
+  // ---- keeping your place ----
+  // How far down each visited page was, by history entry, so going back returns there.
+  const places = new Map();
+  const freshId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  let entry = freshId(), drawn = null; // drawn: the page on screen, which is still the old one when run() starts
+  const scroller = () => $('results').hidden ? $('themes') : $('results');
+  function remember() {
+    const at = { top: scroller().scrollTop, shown };
+    places.set(entry, at);
+    if (drawn === 'all') places.set('all', at); // for the All themes button
+    return at;
+  }
+  function returnTo(at) {
+    if (!at) return;
+    while (!page && shown < at.shown && shown < items.length) more();
+    scroller().scrollTop = at.top;
+    remember();
+    scrollFrom = scroller().scrollTop; // not the user scrolling, so leave the search area as it is
+  }
+  function markEntry() {
+    entry = history.state?.id || freshId();
+    try { history.replaceState({ id: entry }, ''); } catch { /* see saveState */ }
+  }
+
   function run() {
+    remember();
     const r = CardSearch.search(data, $('q').value, {
       filters: filterQuery(), order: $('order').value, direction: $('direction').value, extras: $('extras').checked,
       within: browsing ? lists.cards(active) : null,
@@ -514,6 +540,7 @@
     $('list').replaceChildren();
     $('results').scrollTop = 0;
     if (!page) more();
+    drawn = page;
     $('status').textContent = results.length ? `${results.length.toLocaleString()} card${results.length === 1 ? '' : 's'}${r.similarTo ? ` similar to ${r.similarTo.n}, closest first` : r.theme ? ` for ${r.theme.name}, best fits first` : ''}`
       : browsing && !active.cards.length ? 'This list is empty. Switch to All cards to add some, or paste them in with Edit list.'
       : 'No cards match. Try removing a filter or checking the spelling.';
@@ -541,6 +568,7 @@
 
   function openCard(c, step = false) { // step: from one card to another, so Back returns to the first
     const push = !current || step;
+    remember();
     current = c;
     if (saveState(push) && push) pushed = !step;
     renderCard();
@@ -554,7 +582,7 @@
     current = null;
     renderCard();
     if (pushed) { pushed = false; closing = true; history.back(); } else saveState();
-    $('list').querySelector(`[data-key="${CSS.escape(key || '')}"]`)?.focus();
+    $('list').querySelector(`[data-key="${CSS.escape(key || '')}"]`)?.focus({ preventScroll: true });
   }
 
   function wire() {
@@ -578,6 +606,7 @@
     $('controls').onsubmit = e => { e.preventDefault(); changed(); $('q').blur(); if (phone()) showSearch(false); };
     for (const id of ['results', 'themes']) $(id).addEventListener('scroll', () => {
       const top = $(id).scrollTop;
+      if (!$(id).hidden) remember();
       scrollFrom = Math.min(scrollFrom, top);
       if (phone() && top - scrollFrom > 40 && !$('top').classList.contains('collapsed')) showSearch(false, false);
     }, { passive: true });
@@ -610,8 +639,15 @@
     $('help-open').onclick = () => $('help').showModal();
     addEventListener('popstate', () => {
       pushed = false;
+      const here = remember(), listing = String(stateParams()); // what's on screen, before it changes
+      markEntry();
       // Our own close: keep the search as it is now, not as it was when the card was opened.
-      if (closing) { closing = false; saveState(); const then = afterClose; afterClose = null; then?.(); } else loadState();
+      if (closing) { closing = false; saveState(); const then = afterClose; afterClose = null; then?.(); }
+      else {
+        const there = places.get(entry); // read first: loading records the old page's place again
+        loadState();
+        returnTo(String(stateParams()) === listing ? here : there || { top: 0, shown: 0 }); // same listing: only a card closed
+      }
     });
     addEventListener('keydown', e => {
       if (document.querySelector('dialog[open]') || e.metaKey || e.ctrlKey || e.altKey) return;
@@ -656,6 +692,7 @@
     try { active = lists.get(localStorage.getItem('offline-card-active-list')); } catch { /* storage blocked */ }
     wire();
     wireLists();
+    markEntry();
     loadState();
     if (!$('card-data') && 'serviceWorker' in navigator && document.querySelector('link[rel=manifest]')) {
       navigator.serviceWorker.register('sw.js').catch(console.error);
