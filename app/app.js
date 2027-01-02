@@ -17,11 +17,12 @@
     ['r>=rare', 'Rarity of the listed printing'], ['s:neo', 'Set of the listed printing'],
     ['year>=2024', 'Year of the listed printing'], ['produces:g', 'Makes green mana'],
     ['is:commander', 'Also permanent, spell, vanilla, historic, dfc, mdfc, split, reserved, gamechanger, funny, digital'],
-    ['otag:removal', 'Tagger tag: what a card does'], ['similar:"Rhystic Study" f:commander', 'Cards that do similar things, closest first'],
+    ['theme:tokens c:u t:artifact', 'Cards that fit a theme, best fits first'], ['otag:removal', 'Tagger tag: what a card does'], ['similar:"Rhystic Study" f:commander', 'Cards that do similar things, closest first'],
     ['t:dragon order:mv', 'Sort from the search box'], ['t:treasure include:extras', 'Include tokens, emblems, planes'],
   ];
 
   let data, results = [], shown = 0, current = null, pushed = false, closing = false, timer;
+  let page = null; // null: search results, 'all': every theme, or one theme's slug
   let lists, active = null, browsing = false, waiting = null; // waiting: card to add once a list is picked
   const byKey = new Map();
   const keyOf = c => c.s + '/' + c.N;
@@ -249,10 +250,61 @@
     });
   }
 
+  // ---- themes ----
+  function openPage(to) {
+    page = to;
+    $('q').value = ''; // filters carry over, but an old search would empty the page
+    run();
+    saveState(true);
+    pushed = false;
+    if (phone() && $('filters').classList.contains('open')) $('filters-toggle').click();
+  }
+  // Filters, search text and "This list" all narrow the themes pages too.
+  function renderThemes() {
+    const box = $('themes'), cards = results, theme = data.themer.find(page);
+    const button = (text, onclick, className = '') => el('button', { type: 'button', textContent: text, onclick, className });
+    const plural = n => `${n.toLocaleString()} card${n === 1 ? '' : 's'}`;
+    const narrowed = filterQuery() || $('q').value.trim() || browsing;
+    if (!theme) {
+      box.replaceChildren(el('h2', { textContent: 'Themes' }),
+        el('p', { className: 'dim', textContent: 'What a deck is built around, and the cards that do it. Filters apply here too, so you can pick your colors first.' }),
+        el('ul', { className: 'theme-grid' }, ...[...data.themer.all].sort((a, b) => a.name.localeCompare(b.name)).map(t => {
+          const b = el('button', { type: 'button', onclick: () => openPage(t.slug) }, el('b', { textContent: t.name }),
+            el('span', { textContent: t.about }), el('span', { className: 'dim', textContent: plural(cards.filter(c => data.themer.fits(t, c)).length) }));
+          return el('li', {}, b);
+        })));
+      return;
+    }
+    const narrow = q => [q, $('q').value.trim() && `(${$('q').value.trim()})`].filter(Boolean).join(' ');
+    const show = q => { page = null; $('q').value = narrow(q); run(); saveState(true); pushed = false; };
+    const fit = cards.filter(c => data.themer.fits(theme, c));
+    const popular = list => list.map(c => [data.themer.popularity(c), c]).sort((a, b) => b[0] - a[0] || a[1].index - b[1].index).map(p => p[1]);
+    box.replaceChildren(button('← All themes', () => openPage('all')), el('h2', { textContent: theme.name }), el('p', { textContent: theme.about }),
+      fit.length ? button(`Show all ${plural(fit.length)}, best fits first`, () => show('theme:' + theme.slug), 'primary')
+        : el('p', { className: 'dim', textContent: 'No cards match with these filters.' }),
+      narrowed ? el('p', { className: 'dim', textContent: 'Narrowed by your search and filters.' }) : '',
+      ...theme.groups.map(g => {
+        const list = popular(fit.filter(c => data.themer.inGroup(g, c)));
+        return el('section', { className: 'role' }, el('h3', { textContent: g.name }), el('p', { className: 'dim', textContent: g.why }),
+          list.length ? el('ul', { className: 'similar' }, ...list.slice(0, 8).map(c => el('li', {}, el('button', { type: 'button', onclick: () => openCard(c) },
+            el('span', { className: 'title' }, el('b', { textContent: c.n }), cost(c.faces[0].m)),
+            el('span', { className: 'dim', textContent: c.faces[0].t })), stepper(c)))) : el('p', { className: 'dim', textContent: 'None with these filters.' }),
+          list.length > 8 ? button(`Show all ${list.length.toLocaleString()}`, () => show(/ or /.test(g.query) ? `(${g.query}) order:edhrec` : `${g.query} order:edhrec`)) : '');
+      }),
+      el('h3', { textContent: 'Related themes' }),
+      el('div', { className: 'tags' }, ...(theme.related || []).map(s => data.themer.find(s)).filter(Boolean).map(t => button(t.name, () => openPage(t.slug)))));
+  }
+  function themeSection(c) {
+    const fits = data.themer.of(c);
+    return fits.length ? el('section', {}, el('h3', { textContent: 'Themes' }), el('div', { className: 'tags' }, ...fits.map(t =>
+      el('button', { type: 'button', textContent: t.name, title: t.about, onclick: () => { if (phone()) closeThen(() => openPage(t.slug)); else openPage(t.slug); } })))) : null;
+  }
+
   // ---- tags and similar cards ----
   function searchFor(q) {
     $('q').value = q;
     browsing = false;
+    page = null;
     if (current && phone()) closeCard();
     changed();
   }
@@ -296,7 +348,7 @@
       el('li', { className: c.l[i] }, el('span', { textContent: formatName(f) }), el('span', { textContent: LEGAL[c.l[i]] }))));
     const adder = el('div', { className: 'adder' }, active ? stepper(c) : el('button', { type: 'button', textContent: 'Add to a list', onclick: () => openLists(c) }),
       active ? el('span', { textContent: active.name }) : null, el('span', { className: 'dim', id: 'in-lists' }));
-    box.replaceChildren(...[close, faces, adder, similarSection(c), tagSection(c), facts, el('h3', { textContent: 'Legality' }), legal,
+    box.replaceChildren(...[close, faces, adder, similarSection(c), themeSection(c), tagSection(c), facts, el('h3', { textContent: 'Legality' }), legal,
       el('a', { className: 'out', href: `https://scryfall.com/card/${c.s}/${encodeURIComponent(c.N)}`, target: '_blank', rel: 'noopener', textContent: 'Open on Scryfall (needs internet)' })].filter(Boolean));
     box.scrollTop = 0;
     renderLists();
@@ -309,6 +361,7 @@
     for (const id of FIELDS) if ($(id).value && $(id).value !== DEFAULTS[id]) p.set(id, $(id).value);
     if (pressed()) p.set('colors', pressed());
     if ($('extras').checked) p.set('extras', '1');
+    if (page) p.set('themes', page);
     if (browsing) p.set('list', active.id);
     if (card) p.set('card', card);
     return p;
@@ -322,6 +375,7 @@
     for (const id of FIELDS) $(id).value = p.get(id) ?? DEFAULTS[id] ?? '';
     for (const b of $('colors').children) b.setAttribute('aria-pressed', (p.get('colors') || '').includes(b.value));
     $('extras').checked = p.has('extras');
+    page = p.get('themes');
     const list = lists.get(p.get('list'));
     if (list) active = list;
     browsing = !!list;
@@ -345,24 +399,27 @@
       within: browsing ? lists.cards(active) : null,
     });
     results = r.cards; shown = 0;
+    $('results').hidden = !!page;
+    $('themes').hidden = !page;
+    if (page) { renderThemes(); $('themes').scrollTop = 0; }
     $('list').className = $('view').value;
     $('list').replaceChildren();
     $('results').scrollTop = 0;
-    more();
-    $('status').textContent = results.length ? `${results.length.toLocaleString()} card${results.length === 1 ? '' : 's'}${r.similarTo ? ` similar to ${r.similarTo.n}, closest first` : ''}`
+    if (!page) more();
+    $('status').textContent = results.length ? `${results.length.toLocaleString()} card${results.length === 1 ? '' : 's'}${r.similarTo ? ` similar to ${r.similarTo.n}, closest first` : r.theme ? ` for ${r.theme.name}, best fits first` : ''}`
       : browsing && !active.cards.length ? 'This list is empty. Switch to All cards to add some, or paste them in with Edit list.'
       : 'No cards match. Try removing a filter or checking the spelling.';
     $('warnings').replaceChildren(...r.warnings.map(w => el('li', { textContent: `Ignored: ${w}.` })));
     renderLists();
     const count = filterQuery().split(' ').filter(Boolean).length;
-    $('slim-text').textContent = [browsing && active.name, $('q').value.trim(), count && `${count} filter${count === 1 ? '' : 's'}`,
-      `${results.length.toLocaleString()} card${results.length === 1 ? '' : 's'}`].filter(Boolean).join(' · ');
+    $('slim-text').textContent = [page && (data.themer.find(page)?.name || 'Themes'), browsing && active.name, $('q').value.trim(), count && `${count} filter${count === 1 ? '' : 's'}`,
+      !page && `${results.length.toLocaleString()} card${results.length === 1 ? '' : 's'}`].filter(Boolean).join(' · ');
     $('filters-toggle').textContent = count ? `Filters (${count})` : 'Filters';
   }
   const phone = () => matchMedia('(max-width: 820px)').matches;
   let scrollFrom = 0; // where scrolling down started, since the search area was last shown
   function showSearch(show, focus = true) {
-    scrollFrom = $('results').scrollTop;
+    scrollFrom = $(page ? 'themes' : 'results').scrollTop;
     $('top').classList.toggle('collapsed', !show);
     if (!show) { // reopen with the filters folded away again
       $('filters').classList.remove('open');
@@ -379,6 +436,10 @@
     current = c;
     if (saveState(push) && push) pushed = !step;
     renderCard();
+  }
+  let afterClose = null;
+  function closeThen(then) { // closing may go back in history, which finishes later
+    if (pushed) { afterClose = then; closeCard(); } else { closeCard(); then(); }
   }
   function closeCard() {
     const key = current && keyOf(current);
@@ -407,14 +468,18 @@
       $('colors').append(b);
     }
     $('controls').onsubmit = e => { e.preventDefault(); changed(); $('q').blur(); if (phone()) showSearch(false); };
-    $('results').addEventListener('scroll', () => {
-      const top = $('results').scrollTop;
+    for (const id of ['results', 'themes']) $(id).addEventListener('scroll', () => {
+      const top = $(id).scrollTop;
       scrollFrom = Math.min(scrollFrom, top);
       if (phone() && top - scrollFrom > 40 && !$('top').classList.contains('collapsed')) showSearch(false, false);
     }, { passive: true });
     $('search-hide').onclick = () => showSearch(false);
     $('slim').onclick = () => showSearch(true);
-    $('q').oninput = () => { clearTimeout(timer); timer = setTimeout(changed, 120); };
+    $('q').oninput = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => { if (page === 'all') page = null; changed(); }, 120); // typing on the theme list means searching for cards
+    };
+    $('themes-open').onclick = () => openPage('all');
     $('filters').onchange = changed;
     $('clear').onclick = () => {
       for (const id of FIELDS) if (id !== 'view') $(id).value = DEFAULTS[id] || '';
@@ -438,7 +503,7 @@
     addEventListener('popstate', () => {
       pushed = false;
       // Our own close: keep the search as it is now, not as it was when the card was opened.
-      if (closing) { closing = false; saveState(); } else loadState();
+      if (closing) { closing = false; saveState(); const then = afterClose; afterClose = null; then?.(); } else loadState();
     });
     addEventListener('keydown', e => {
       if (document.querySelector('dialog[open]') || e.metaKey || e.ctrlKey || e.altKey) return;
@@ -475,6 +540,7 @@
     data = d;
     for (const c of data.cards) byKey.set(keyOf(c), c);
     data.tagger = CardTags.create(data);
+    data.themer = CardThemes.create(data, CardSearch);
     lists = CardLists.create(data, CardSearch.foldName, () => localStorage);
     try { active = lists.get(localStorage.getItem('offline-card-active-list')); } catch { /* storage blocked */ }
     wire();

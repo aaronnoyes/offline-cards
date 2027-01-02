@@ -137,7 +137,14 @@ def main():
     formats = list(cards[0]["legalities"])
     data = {"updated": datetime.date.today().isoformat(), "formats": formats,
             "sets": {c["set"]: c["set_name"] for c in cards},
-            "cards": [slim(c, formats) for c in cards], "tags": tags}
+            "cards": [slim(c, formats) for c in cards], "tags": tags,
+            "themes": json.loads((ROOT / "themes.json").read_text())}
+    known = {s for t in tags for s in [t[0], *t[5]]}
+    for theme in data["themes"]:
+        for group in theme["groups"]:
+            for slug in re.findall(r"otag:([\w-]+)", group["query"]):
+                if slug not in known:  # a renamed tag shouldn't stop the weekly update
+                    print(f"Note: theme {theme['slug']} uses a tag that's no longer on Tagger: {slug}")
     packed = gzip.compress(json.dumps(data, ensure_ascii=False, separators=(",", ":")).encode(), 9, mtime=0)
 
     shutil.rmtree(DIST, ignore_errors=True)
@@ -156,7 +163,7 @@ def main():
     html = re.sub(r"<!--web-->.*?<!--/web-->", "", html, flags=re.S)
     html = html.replace('<link rel="stylesheet" href="style.css">',
                         "<style>" + (APP / "style.css").read_text() + "</style>")
-    for name in ("search.js", "lists.js", "tags.js", "app.js"):
+    for name in ("search.js", "lists.js", "tags.js", "themes.js", "app.js"):
         tag = f'<script src="{name}"></script>'
         assert tag in html
         js = f"<script>{(APP / name).read_text()}</script>"

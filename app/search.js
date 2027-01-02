@@ -26,7 +26,7 @@ const CardSearch = (() => {
     banned: 'banned', restricted: 'restricted', is: 'is', not: 'not', produces: 'produces',
     year: 'year', date: 'date', layout: 'layout', order: 'order', sort: 'order',
     dir: 'direction', direction: 'direction', include: 'include',
-    otag: 'tag', oracletag: 'tag', function: 'tag', similar: 'similar', like: 'similar',
+    otag: 'tag', oracletag: 'tag', function: 'tag', similar: 'similar', like: 'similar', theme: 'theme',
   };
 
   const fold = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
@@ -221,6 +221,12 @@ const CardSearch = (() => {
         const members = ctx.data.tagger.members(t);
         return c => members.has(c.index);
       }
+      case 'theme': {
+        const themes = ctx.data.themer, t = themes?.find(value);
+        need(t, 'a theme (the Themes page lists them)');
+        ctx.theme = t;
+        return c => themes.fits(t, c);
+      }
       case 'similar': {
         const want = foldName(value);
         const card = ctx.data.cards.find(c => c.nameKey === want && !c.x) || ctx.data.cards.find(c => c.faces.some(f => foldName(f.n) === want));
@@ -337,6 +343,11 @@ const CardSearch = (() => {
       cards.sort((a, b) => score(b) - score(a) || a.index - b.index);
       return { cards, warnings: ctx.warnings, similarTo: ctx.similarTo };
     }
+    if (ctx.theme && ctx.order === 'name' && !ctx.ordered) { // best fits first
+      const score = new Map(cards.map(c => [c, data.themer.score(ctx.theme, c)]));
+      cards.sort((a, b) => score.get(b) - score.get(a) || a.index - b.index);
+      return { cards, warnings: ctx.warnings, theme: ctx.theme };
+    }
     if (ctx.order === 'list') {
       if (within) return { cards: ctx.direction === 'desc' ? cards.reverse() : cards, warnings: ctx.warnings };
       ctx.order = 'name';
@@ -353,6 +364,8 @@ const CardSearch = (() => {
     return { cards, warnings: ctx.warnings };
   }
 
-  return { prepare, search, foldName };
+  const matcher = (data, query) => parse(query, { data, warnings: [] });
+
+  return { prepare, search, matcher, foldName };
 })();
 if (typeof module !== 'undefined') module.exports = CardSearch;

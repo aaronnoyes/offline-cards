@@ -21,6 +21,7 @@
       <input id="q" type="search" aria-label="Search cards" placeholder="Name, or c:ur t:instant mv&lt;=2"
         autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="search">
       <button type="button" id="filters-toggle" aria-expanded="false" aria-controls="filters">Filters</button>
+      <button type="button" id="themes-open">Themes</button>
       <button type="button" id="lists-open">Lists</button>
       <button type="button" id="help-open">Syntax</button>
       <button type="button" id="search-hide">Hide</button>
@@ -79,6 +80,7 @@
     <ol id="list"></ol>
     <div id="sentinel"></div>
   </section>
+  <section id="themes" aria-label="Themes" hidden></section>
   <article id="card" tabindex="-1" aria-label="Card"></article>
 </main>
 <footer id="legal">
@@ -130,6 +132,7 @@
 <script src="search.js"></script>
 <script src="lists.js"></script>
 <script src="tags.js"></script>
+<script src="themes.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
